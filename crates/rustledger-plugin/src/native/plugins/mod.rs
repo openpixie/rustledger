@@ -18,6 +18,7 @@ mod commodity_attr;
 mod currency_accounts;
 mod document_discovery;
 mod effective_date;
+mod entity_balance; // openpixie (OPENPIXIE.md)
 mod forecast;
 mod generate_base_ccy_prices;
 mod implicit_prices;
@@ -57,6 +58,7 @@ pub use document_discovery::{
     document_discovery_config_with_main_file,
 };
 pub use effective_date::EffectiveDatePlugin;
+pub use entity_balance::EntityBalancePlugin; // openpixie (OPENPIXIE.md)
 pub use forecast::ForecastPlugin;
 pub use generate_base_ccy_prices::GenerateBaseCcyPricesPlugin;
 pub use implicit_prices::ImplicitPricesPlugin;

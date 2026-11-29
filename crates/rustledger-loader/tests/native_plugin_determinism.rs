@@ -156,6 +156,11 @@ fn fixture(name: &str, docs: &Path) -> Option<String> {
              2024-01-02 * \"x\"\n  Assets:Euro  10 EUR @ 1.1 USD\n  Assets:Pound  10 GBP @ 1.3 USD\n  \
              Assets:Cash  -24 USD\n"
             .to_string(),
+        // openpixie (OPENPIXIE.md): balances as a whole, not per entity.
+        "entity_balance" => "plugin \"entity_balance\"\n\
+             2024-01-01 open Assets:Personal:Cash\n2024-01-01 open Expenses:Business:Cloud\n\
+             2024-01-02 * \"x\"\n  Expenses:Business:Cloud  5 USD\n  Assets:Personal:Cash  -5 USD\n"
+            .to_string(),
         // `Assets:ZA`'s target is `Assets:ZB`, itself a zerosum account, so
         // the order the accounts are matched in decides the result.
         "zerosum" => "plugin \"beancount.plugins.zerosum\" \
