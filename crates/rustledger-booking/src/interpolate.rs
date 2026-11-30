@@ -2260,6 +2260,7 @@ fn interpolate_inner(
                 else {
                     return Err(InterpolationError::Unrepresentable { currency });
                 };
+                let price = op::quotient(-residual, units.number, price); // openpixie (OPENPIXIE.md)
                 let Some(weight) = crate::price_weight(units.number, price, kind) else {
                     return Err(InterpolationError::Unrepresentable { currency });
                 };

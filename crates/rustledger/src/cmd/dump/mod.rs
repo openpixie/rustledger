@@ -113,13 +113,67 @@ fn build(
             .collect(),
         plugin_max_time_secs: crate::plugin_budget::max_time_secs(),
         plugin_max_memory_mb: crate::plugin_budget::max_memory_mb(),
+        // The format's numbers and orders are Beancount's.
+        beancount_mode: true,
         ..rustledger_loader::LoadOptions::default()
     };
-    // The format's numbers and load order are Beancount's
-    // (`rustledger_core::openpixie`).
-    rustledger_core::openpixie::set_beancount_mode(true);
-    let ledger = rustledger_loader::load(file, &options)
+    // Parsing, and the padding the document adds, in the same mode.
+    let _beancount = rustledger_core::openpixie::scope(true);
+    // `rustledger_loader::load` in two steps, as `rledger check` loads: the
+    // loader folds the parse errors of a file into one error with no place,
+    // and the format has one error per parse error, at its line.
+    let mut raw = rustledger_loader::Loader::new()
+        .load(file)
         .with_context(|| format!("loading {}", file.display()))?;
+    let parse_failures = raw.take_parse_errors();
+    let mut parse_errors = Vec::new();
+    for failure in &parse_failures {
+        parse_errors.extend(rustledger_loader::parse_errors_to_ledger_errors(
+            failure,
+            &raw.source_map,
+        ));
+    }
+    rustledger_loader::openpixie::drop_unparsed(&mut raw, &parse_failures);
+    // Beancount's pad step raises on a `custom` entry with no values: no pad
+    // pads, the `pad` entries stay, and the loader reports the plugin.
+    let pads_fail = raw
+        .directives
+        .iter()
+        .any(|d| matches!(&d.value, rustledger_core::Directive::Custom(c) if c.values.is_empty()));
+    let pads: Vec<_> = if pads_fail {
+        raw.directives
+            .extract_if(.., |d| {
+                matches!(d.value, rustledger_core::Directive::Pad(_))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut ledger = rustledger_loader::process(raw, &options)
+        .with_context(|| format!("loading {}", file.display()))?;
+    if pads_fail {
+        ledger.directives.extend(pads);
+        let mut error = rustledger_loader::LedgerError::error(
+            "PLUGIN",
+            "Error applying plugin \"beancount.ops.pad\": a custom entry has no values",
+        )
+        .with_phase("plugin");
+        error.plugin = Some("beancount.ops.pad".to_string());
+        ledger.errors.push(error);
+    }
+    // The option diagnostics, as `rledger check` adds them: the errors, and
+    // a deprecated option (E7004), which Beancount reports as an error.
+    parse_errors.extend(
+        rustledger_loader::option_warnings_to_errors(&ledger.options.warnings)
+            .into_iter()
+            .filter(|e| e.severity == rustledger_loader::ErrorSeverity::Error || e.code == "E7004")
+            .map(|mut e| {
+                e.severity = rustledger_loader::ErrorSeverity::Error;
+                e
+            }),
+    );
+    parse_errors.append(&mut ledger.errors);
+    ledger.errors = parse_errors;
     let changed = changed_tolerance_options(&ledger.options);
     if !changed.is_empty() {
         return Ok(Err(format!(
@@ -127,7 +181,7 @@ fn build(
             changed.join(", ")
         )));
     }
-    let (doc, warnings) = document(&ledger, file);
+    let (doc, warnings) = document(&ledger, file, !pads_fail);
     let text = json::pretty(&doc);
     Ok(Ok((Dumped { text, warnings }, ledger, doc)))
 }

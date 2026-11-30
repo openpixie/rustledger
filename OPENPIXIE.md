@@ -18,11 +18,13 @@ A fork of [rustledger/rustledger](https://github.com/rustledger/rustledger) that
 | `crates/rustledger-loader/tests/native_plugin_determinism.rs` | One fixture per plugin: upstream's test needs one per native plugin. |
 | `crates/rustledger/src/cmd/dump/` | New: `rledger dump`, the ledger JSON format. |
 | `crates/rustledger/tests/openpixie_dump_test.rs`, `crates/rustledger/tests/fixtures/dump/` | New: its tests and fixture ledgers, each with the document `bk ledger dump` writes for it. |
-| `crates/rustledger-core/src/openpixie.rs` | New: Beancount mode (Beancount's arithmetic and posting order) and the `openpixie_return!` macro of the hooks. |
-| `crates/rustledger-loader/src/openpixie.rs` | New: Beancount's load order, the plugin of an error, metadata order after a plugin. |
+| `crates/rustledger-core/src/openpixie.rs` | New: Beancount mode (a scoped, per-thread flag), Beancount's arithmetic and posting order, and the `openpixie_return!` and `openpixie_continue!` macros of the hooks. |
+| `crates/rustledger-loader/src/openpixie.rs` | New: Beancount's load order (relative file name), root-file plugins only, hidden files out of include globs, entries with a parse error left out, compound costs with a left-out part, booking failures, the plugin of an error, metadata order after a plugin. |
 | `crates/rustledger-core/src/lib.rs`, `decimal.rs` | The module; Beancount's sum in `add_python_scale` and `checked_add_python_scale`. |
 | `crates/rustledger-booking/src/lib.rs`, `interpolate.rs`, `book.rs` | Beancount's weights, residual sums and quotients; no date on a lot whose units were interpolated. |
-| `crates/rustledger-loader/src/lib.rs`, `process.rs` | The module; `LedgerError::plugin`; the hooks of the load order, posting order, error plugin and metadata order. |
+| `crates/rustledger-loader/src/lib.rs`, `process.rs` | The module; `LoadOptions::beancount_mode` and `LedgerError::plugin`; the scope of the mode in `load`, `load_with_fs`, `process` and the parallel parse; the hooks of the load order, glob, booking failures, posting order, error plugin and metadata order. |
+| `crates/rustledger-parser/src/cst/convert.rs` | `+`, `-` and `*` of a number expression as Python computes them. |
+| `crates/rustledger-plugin/src/native/plugins/document_discovery.rs` | A found document beside a `document` entry naming it. |
 | `crates/rustledger/src/cmd/mod.rs`, `src/bin/rledger.rs`, `skills/rledger/references/commands.md` | The `dump` subcommand, and its line in the skill (`skill_drift_test`). |
 | `scripts/openpixie-dump-parity.py` | New: `rledger dump` against `bk ledger dump` on bookkeeper's fixture ledgers. |
 | `OPENPIXIE.md` | This file. |
@@ -39,7 +41,19 @@ Run it with `rledger check --native-plugin entity_balance FILE` or a `plugin "en
 
 `rledger dump FILE [--native-plugin NAME]...` prints the loaded ledger as one JSON document, in the ledger JSON format of bookkeeper (`docs/ledger-json.md` and `docs/ledger-json.schema.json` there; `bk ledger dump` is the reference). Two documents of one ledger are byte-equal once every error message is blank. Exit 0 also when the ledger has errors; exit 1 when the file does not exist or the ledger sets a tolerance option to a value other than Beancount's default. Warnings (a tie between files) go to stderr.
 
-The command turns on Beancount mode (`rustledger_core::openpixie::set_beancount_mode`) before it loads. In that mode the engine sorts by Beancount's key and the file name before booking, weighs a posting at Beancount's per-unit cost or price times its units, adds and divides with Python `decimal` at precision 28, leaves a lot whose units were interpolated without a date, and orders a transaction's postings by currency group, as Beancount does. Every other command computes as upstream does. A port of a bookkeeper plugin names its Python module in an error's `plugin`.
+The command loads with `LoadOptions { beancount_mode: true, .. }`. A library caller does the same with `rustledger_loader::load`; a load without it computes as upstream does, also beside a Beancount-mode load on another thread. The mode is a per-thread flag that the loader sets for the time of one load (`rustledger_core::openpixie::scope`), on the thread that loads and on the threads it parses on; no state outlives the load. In that mode the engine, as Beancount does:
+
+- sorts by Beancount's key and the file's path relative to the root file's directory before booking;
+- runs the root file's `plugin` lines only, and leaves hidden files out of an include glob;
+- leaves out an entry that holds a parse error;
+- weighs a posting at its per-unit cost or price times its units, and adds, multiplies and divides with Python `decimal` at precision 28, number expressions included;
+- solves a compound cost with a left-out part (`{1.1 # EUR}`) from the balance;
+- leaves a lot whose units were interpolated without a date;
+- orders a transaction's postings by currency group;
+- leaves out a transaction with two auto-postings, and the currency group of a failed reduction or interpolation;
+- keeps a found document beside a `document` entry naming it.
+
+Three things only `rledger dump` does, around the load: one error per parse error (the loader folds a file's parse errors into one), the option diagnostics (upstream keeps them in `Options::warnings`), and Beancount's failing pad step on a `custom` entry with no values. A port of a bookkeeper plugin names its Python module in an error's `plugin`.
 
 Compare it with the reference on bookkeeper's fixture ledgers:
 

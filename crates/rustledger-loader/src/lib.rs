@@ -41,7 +41,7 @@ pub mod cache;
 mod dedup;
 pub mod discover;
 mod invalid_utf8;
-mod openpixie; // openpixie (OPENPIXIE.md)
+pub mod openpixie; // openpixie (OPENPIXIE.md)
 mod options;
 mod phase;
 mod process;
@@ -987,6 +987,7 @@ impl Loader {
             } else {
                 vec![full_path.clone()]
             };
+            let paths_to_load = crate::openpixie::without_hidden(paths_to_load, &full_path_str); // openpixie (OPENPIXIE.md)
 
             // Check if glob matched nothing
             if has_glob && paths_to_load.is_empty() {
@@ -1039,10 +1040,12 @@ impl Loader {
                 // ensuring option/directive precedence matches the declared
                 // include sequence.
                 let fs = &*self.fs;
+                let openpixie = rustledger_core::openpixie::beancount_mode(); // openpixie (OPENPIXIE.md)
                 let pre_parsed: Vec<Option<(SourceText, rustledger_parser::ParseResult)>> =
                     valid_paths
                         .par_iter()
                         .map(|(p, _)| {
+                            let _openpixie = rustledger_core::openpixie::scope(openpixie); // openpixie (OPENPIXIE.md)
                             // Skip encrypted files — they need sequential GPG decryption
                             if fs.is_encrypted(p) {
                                 return None;

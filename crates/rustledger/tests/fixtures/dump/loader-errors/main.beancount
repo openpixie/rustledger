@@ -1,0 +1,5 @@
+include "x/*.bean"
+include "nomatch/*.bean"
+include "x/a.bean"
+plugin "no.such.module"
+2024-01-01 open Assets:Bank

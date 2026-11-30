@@ -26,7 +26,16 @@ pub fn changed_tolerance_options(options: &rustledger_loader::Options) -> Vec<&'
         changed.push("inferred_tolerance_default");
     }
     if options.inferred_tolerance_multiplier != Decimal::new(5, 1) {
-        changed.push("tolerance_multiplier");
+        changed.push(
+            if options
+                .set_options
+                .contains("inferred_tolerance_multiplier")
+            {
+                "tolerance_multiplier (or inferred_tolerance_multiplier)"
+            } else {
+                "tolerance_multiplier"
+            },
+        );
     }
     if options.infer_tolerance_from_cost {
         changed.push("infer_tolerance_from_cost");
@@ -46,8 +55,9 @@ const PORTED_PLUGINS: &[(&str, &str)] = &[
 ];
 
 /// The document of `ledger`, loaded from the root file `root`, and the
-/// warnings of its load ([`Writer::ties`]).
-pub fn document(ledger: &Ledger, root: &Path) -> (Json, Vec<String>) {
+/// warnings of its load ([`Writer::ties`]). `padding`: whether the padding
+/// transactions are made (not when Beancount's pad step failed).
+pub fn document(ledger: &Ledger, root: &Path, padding: bool) -> (Json, Vec<String>) {
     let paths = Paths::new(root);
     let writer = Writer {
         paths: &paths,
@@ -63,8 +73,10 @@ pub fn document(ledger: &Ledger, root: &Path) -> (Json, Vec<String>) {
     let warnings = writer.ties(ledger);
     let diffs = balance_diffs(ledger);
     let mut entries = writer.entries(&ledger.directives, &diffs);
-    for padding in writer.paddings(ledger) {
-        entries.push((EntryKey::of(&padding), padding));
+    if padding {
+        for padding in writer.paddings(ledger) {
+            entries.push((EntryKey::of(&padding), padding));
+        }
     }
     sort_entries(&mut entries);
 
@@ -556,7 +568,8 @@ impl Writer<'_> {
             };
             let narration = format!(
                 "(Padding inserted for Balance of {} {} for difference {} {})",
-                signed_number(b.amount.number),
+                // Beancount reads a written `-0.00` as `0.00`.
+                number(b.amount.number),
                 b.amount.currency,
                 signed_number(difference.number),
                 difference.currency
@@ -587,7 +600,12 @@ impl Writer<'_> {
 
     fn error(&self, error: &LedgerError) -> (ErrorKey, Json) {
         let (kind, plugin) = error_kind(error);
+        // Beancount's loader reports an include and a plugin it cannot load
+        // at `<load>`, line 0.
+        let loader =
+            error.code.starts_with("E000") || (kind == "plugin" && error.location.is_none());
         let (filename, lineno) = match &error.location {
+            _ if loader => (Some("<load>".to_string()), 0),
             Some(location) => (
                 Some(self.paths.relative_path(&location.file)),
                 i64::try_from(location.line).unwrap_or(0),

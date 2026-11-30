@@ -8,28 +8,44 @@
 //! Beancount's: General Decimal Arithmetic at precision 28, half even, each
 //! operation rounded, in Beancount's order of operations.
 //!
-//! [`set_beancount_mode`] switches the engine to that arithmetic for the
-//! whole process. Only `rledger dump` turns it on, before it loads; every
-//! other command computes as upstream does. The places that read the switch
-//! are the lines marked `openpixie (OPENPIXIE.md)` in the booking crate.
+//! Beancount mode switches the engine to that arithmetic, and to Beancount's
+//! load order and posting order, for one load: a caller sets
+//! `LoadOptions::beancount_mode` (`rustledger_loader`), and the loader holds a
+//! [`scope`] for the time of the load, on the thread that loads and on the
+//! threads it parses on. There is no process-wide state: a load without the
+//! option, on any thread, computes as upstream does. The places that read the
+//! mode are the lines marked `openpixie (OPENPIXIE.md)` in upstream files.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::cell::Cell;
 
 use bigdecimal::num_bigint::BigUint;
 use rust_decimal::Decimal;
 
-static BEANCOUNT_MODE: AtomicBool = AtomicBool::new(false);
-
-/// Compute as Beancount does from now on, in this process (`on`), or as
-/// upstream rledger does.
-pub fn set_beancount_mode(on: bool) {
-    BEANCOUNT_MODE.store(on, Ordering::Relaxed);
+thread_local! {
+    static BEANCOUNT_MODE: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Whether the engine computes as Beancount does ([`set_beancount_mode`]).
+/// Beancount mode on this thread while the guard lives, set to `on`; the
+/// mode before it comes back when the guard is dropped.
+#[must_use = "the mode lasts as long as the guard"]
+pub fn scope(on: bool) -> Scope {
+    Scope(BEANCOUNT_MODE.with(|mode| mode.replace(on)))
+}
+
+/// The guard of [`scope`].
+#[derive(Debug)]
+pub struct Scope(bool);
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        BEANCOUNT_MODE.with(|mode| mode.set(self.0));
+    }
+}
+
+/// Whether the engine computes as Beancount does on this thread ([`scope`]).
 #[must_use]
 pub fn beancount_mode() -> bool {
-    BEANCOUNT_MODE.load(Ordering::Relaxed)
+    BEANCOUNT_MODE.with(Cell::get)
 }
 
 /// The precision of Python's default `decimal` context.
@@ -242,77 +258,111 @@ pub fn undate_solved_lots(written: &crate::Transaction, booked: &mut crate::Tran
     }
 }
 
-/// Put the postings of a booked transaction in Beancount's order, in
-/// Beancount mode ([`beancount_mode`]); else leave them.
+/// A copy of the transaction as written, for [`beancount_posting_order`], in
+/// Beancount mode; else `None`.
+#[must_use]
+pub fn written(txn: &crate::Transaction) -> Option<crate::Transaction> {
+    beancount_mode().then(|| txn.clone())
+}
+
+/// The currency group of a posting: its cost's currency, else its price's,
+/// else its units' (`booking_full.get_bucket_currency`). `None` when the
+/// currency is not written.
+fn bucket_currency(p: &crate::Posting) -> Option<crate::Currency> {
+    let of = |amount: Option<&crate::IncompleteAmount>| match amount? {
+        crate::IncompleteAmount::Complete(a) => Some(a.currency.clone()),
+        crate::IncompleteAmount::CurrencyOnly(c) => Some(c.clone()),
+        crate::IncompleteAmount::NumberOnly(_) => None,
+    };
+    if let Some(cost) = p.cost.as_deref() {
+        return cost.currency.clone();
+    }
+    if let Some(price) = p.price.as_deref() {
+        return of(price.amount.as_ref());
+    }
+    of(p.units.as_ref())
+}
+
+/// Put the postings of a booked transaction in Beancount's order.
 ///
-/// Beancount books a transaction one currency group at a time (the currency
-/// a posting weighs in: its cost's, else its price's, else its units') and
-/// writes the groups' postings one group after the other, the groups in the
-/// order of their first posting (`booking_full.categorize_by_currency`). A
-/// posting booking split in several (a reduction of several lots, an elided
-/// posting that absorbs several currencies) keeps the place of the posting it
-/// came from.
-pub fn beancount_posting_order(txn: &mut crate::Transaction) {
-    if !beancount_mode() || txn.postings.len() < 3 {
+/// Beancount books a transaction one currency group at a time and writes the
+/// groups' postings one group after the other, each group's in posting order
+/// (`booking_full.categorize_by_currency`). A group's place is the first
+/// posting that states its currency; a posting whose currency comes from the
+/// account's inventory places a group only after those, and an elided
+/// posting never does: it joins every group. A posting booking split in
+/// several (several lots, or an elided posting over several currencies)
+/// keeps the place of the posting it came from. `written` is the transaction
+/// as written ([`written`]); without it, nothing changes.
+pub fn beancount_posting_order(written: Option<&crate::Transaction>, txn: &mut crate::Transaction) {
+    let Some(written) = written else {
+        return;
+    };
+    if txn.postings.len() < 2 {
         return;
     }
-    let weight_currency = |p: &crate::Posting| -> Option<crate::Currency> {
-        if let Some(cost) = p.cost.as_deref() {
-            return cost.currency.clone();
+    // The written posting a booked one came from: the one at its place.
+    let origin = |p: &crate::Spanned<crate::Posting>, fallback: usize| -> usize {
+        if p.file_id == crate::SYNTHESIZED_FILE_ID {
+            return fallback;
         }
-        if let Some(price) = p.price.as_deref() {
-            return match price.amount.as_ref()? {
-                crate::IncompleteAmount::Complete(a) => Some(a.currency.clone()),
-                crate::IncompleteAmount::CurrencyOnly(c) => Some(c.clone()),
-                crate::IncompleteAmount::NumberOnly(_) => None,
-            };
-        }
-        match p.units.as_ref()? {
-            crate::IncompleteAmount::Complete(a) => Some(a.currency.clone()),
-            crate::IncompleteAmount::CurrencyOnly(c) => Some(c.clone()),
-            crate::IncompleteAmount::NumberOnly(_) => None,
+        written
+            .postings
+            .iter()
+            .position(|w| w.file_id == p.file_id && w.span == p.span)
+            .unwrap_or(fallback)
+    };
+    let mut places: Vec<(crate::Currency, usize)> = Vec::new();
+    let mut place = |currency: crate::Currency, index: usize| {
+        if !places.iter().any(|(c, _)| *c == currency) {
+            places.push((currency, index));
         }
     };
-    // The place of each posting: the first posting with its source place.
-    let places: Vec<usize> = (0..txn.postings.len())
-        .map(|i| {
-            let p = &txn.postings[i];
-            if p.file_id == crate::SYNTHESIZED_FILE_ID {
-                return i;
-            }
-            txn.postings[..i]
-                .iter()
-                .position(|q| q.file_id == p.file_id && q.span == p.span)
-                .unwrap_or(i)
-        })
-        .collect();
-    let currencies: Vec<Option<crate::Currency>> = txn
+    let mut unknown = Vec::new();
+    for (i, w) in written.postings.iter().enumerate() {
+        let elided = w.value.units.is_none() && w.value.price.is_none();
+        if elided {
+            continue;
+        }
+        match bucket_currency(&w.value) {
+            Some(currency) => place(currency, i),
+            None => unknown.push(i),
+        }
+    }
+    // A currency read off the account's inventory: the group of what
+    // booking made of the posting.
+    for i in unknown {
+        let booked = txn
+            .postings
+            .iter()
+            .enumerate()
+            .find(|(j, p)| origin(p, *j) == i)
+            .and_then(|(_, p)| bucket_currency(&p.value));
+        if let Some(currency) = booked {
+            place(currency, i);
+        }
+    }
+    let keys: Vec<(usize, usize, usize)> = txn
         .postings
         .iter()
-        .map(|p| weight_currency(&p.value))
-        .collect();
-    let group_of = |i: usize| -> usize {
-        (0..txn.postings.len())
-            .filter(|&j| currencies[j] == currencies[i])
-            .map(|j| places[j])
-            .min()
-            .unwrap_or(places[i])
-    };
-    let mut keys: Vec<(usize, usize, usize)> = (0..txn.postings.len())
-        .map(|i| (group_of(i), places[i], i))
+        .enumerate()
+        .map(|(j, p)| {
+            let group = bucket_currency(&p.value)
+                .and_then(|c| places.iter().find(|(pc, _)| *pc == c).map(|(_, at)| *at))
+                .unwrap_or(usize::MAX);
+            (group, origin(p, j), j)
+        })
         .collect();
     if keys.windows(2).all(|w| w[0] <= w[1]) {
         return;
     }
-    keys.sort_unstable();
+    let mut order: Vec<usize> = (0..keys.len()).collect();
+    order.sort_by_key(|&j| keys[j]);
     let mut old: Vec<Option<crate::Spanned<crate::Posting>>> = std::mem::take(&mut txn.postings)
         .into_iter()
         .map(Some)
         .collect();
-    txn.postings = keys
-        .into_iter()
-        .filter_map(|(_, _, i)| old[i].take())
-        .collect();
+    txn.postings = order.into_iter().filter_map(|j| old[j].take()).collect();
 }
 
 /// `return value` (or `return Some($map(value))`) when `$value` is `Some(value)`.
@@ -329,6 +379,17 @@ macro_rules! openpixie_return {
     ($value:expr; $map:expr) => {
         if let Some(value) = $value {
             return Some($map(value));
+        }
+    };
+}
+
+/// `continue` the enclosing loop when `$value` is `true`; the one-line form of
+/// a hook in an upstream loop (`$value;`, so that `rustfmt` leaves it).
+#[macro_export]
+macro_rules! openpixie_continue {
+    ($value:expr;) => {
+        if $value {
+            continue;
         }
     };
 }
@@ -395,6 +456,38 @@ pub fn quotient(a: Decimal, b: Decimal, upstream: Decimal) -> Decimal {
     }
 }
 
+/// One step of a number expression (`2 / 3 * 3`), as Beancount computes it.
+///
+/// Only in Beancount mode: `op` is `+`, `-` or `*`. `a` becomes the
+/// result, and the operand that leaves it as it is under upstream's
+/// operation comes back (`0` at its scale to add or subtract, `1` to
+/// multiply). Else, or when the result cannot be held, `b` as it is.
+#[must_use]
+pub fn arith_step(a: &mut Option<Decimal>, b: Option<Decimal>, op: char) -> Option<Decimal> {
+    let (Some(left), Some(right)) = (*a, b) else {
+        return b;
+    };
+    if !beancount_mode() {
+        return b;
+    }
+    let result = match op {
+        '+' => add(left, right),
+        '-' => sub(left, right),
+        '*' => mul(left, right),
+        _ => None,
+    };
+    let Some(value) = result else {
+        return b;
+    };
+    *a = Some(value);
+    // `rust_decimal` drops the scale of a zero result against a bare `0`.
+    Some(if op == '*' {
+        Decimal::ONE
+    } else {
+        Decimal::new(0, value.scale())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -402,6 +495,41 @@ mod tests {
 
     fn d(text: &str) -> Decimal {
         Decimal::from_str(text).unwrap()
+    }
+
+    #[test]
+    fn an_expression_step_survives_the_upstream_operation() {
+        let mode = scope(true);
+        let mut r = crate::py_div(d("2"), d("3"));
+        let n = arith_step(&mut r, Some(d("3")), '*').unwrap();
+        assert_eq!(
+            r.unwrap().checked_mul(n).unwrap().to_string(),
+            "2.000000000000000000000000000"
+        );
+        let mut r = Some(d("1.50"));
+        let n = arith_step(&mut r, Some(d("1.5")), '-').unwrap();
+        assert_eq!(r.unwrap().checked_sub(n).unwrap().to_string(), "0.00");
+        let mut r = Some(d("1000000"));
+        let n = arith_step(&mut r, Some(d("0.0000000000000000000000001")), '+').unwrap();
+        assert_eq!(
+            r.unwrap().checked_add(n).unwrap().to_string(),
+            "1000000.000000000000000000000"
+        );
+        drop(mode);
+        let mut r = Some(d("1"));
+        assert_eq!(arith_step(&mut r, Some(d("2")), '*'), Some(d("2")));
+        assert_eq!(r, Some(d("1")));
+    }
+
+    #[test]
+    fn the_mode_is_scoped_to_the_thread() {
+        assert!(!beancount_mode());
+        {
+            let _mode = scope(true);
+            assert!(beancount_mode());
+            assert!(!std::thread::spawn(beancount_mode).join().unwrap());
+        }
+        assert!(!beancount_mode());
     }
 
     #[test]

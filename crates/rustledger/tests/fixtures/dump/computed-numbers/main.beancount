@@ -1,0 +1,12 @@
+2024-01-01 open Assets:Bank
+2024-01-01 open Assets:Broker
+2024-01-02 * "expr"
+  product: 2 / 3 * 3
+  Assets:Bank  1.00 EUR
+  Assets:Bank  -1.00 EUR
+2024-01-03 * "missing price"
+  Assets:Broker  3 GOOG @ EUR
+  Assets:Bank  -10.00 EUR
+2024-01-04 * "missing compound total"
+  Assets:Broker  7 HOOL {1.1 # EUR}
+  Assets:Bank  -10.00 EUR

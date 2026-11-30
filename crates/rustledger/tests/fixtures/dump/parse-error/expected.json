@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 1
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Expenses:Food",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 6
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "ok",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 7
+          }
+        },
+        {
+          "account": "Expenses:Food",
+          "units": {
+            "number": "1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 8
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "kind": "parse",
+      "filename": "main.beancount",
+      "lineno": 3,
+      "message": ""
+    },
+    {
+      "kind": "parse",
+      "filename": "main.beancount",
+      "lineno": 3,
+      "message": ""
+    },
+    {
+      "kind": "parse",
+      "filename": "main.beancount",
+      "lineno": 3,
+      "message": ""
+    },
+    {
+      "kind": "parse",
+      "filename": "main.beancount",
+      "lineno": 5,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

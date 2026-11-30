@@ -1,0 +1,3 @@
+option "documents" "documents"
+2024-01-01 open Assets:Bank
+2024-01-02 document Assets:Bank "documents/Assets/Bank/2024-01-02.receipt.pdf"

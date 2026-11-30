@@ -167,7 +167,7 @@ def main() -> int:
         jsonschema = None
         print("jsonschema not found: documents not validated (run with uv run --project)")
     ledgers = [(s, f"bookkeeper/{s.relative_to(bookkeeper)}") for s in fixtures(bookkeeper)]
-    ledgers += [(d, f"fork/{d.name}") for d in sorted(FORK_FIXTURES.iterdir()) if d.is_dir()]
+    fork = [d for d in sorted(FORK_FIXTURES.iterdir()) if (d / "expected.json").is_file()]
     ledgers += [(d.resolve(), str(d)) for d in args.ledger]
     total = equal = valid = 0
 
@@ -180,6 +180,17 @@ def main() -> int:
         return text
 
     with tempfile.TemporaryDirectory() as tmp:
+        # The fork's fixtures as they are, in one copy (one includes a file
+        # beside it): no plugin line to change.
+        fork_copy = Path(tmp) / "fork"
+        shutil.copytree(FORK_FIXTURES, fork_copy)
+        for source in fork:
+            ledger_dir = fork_copy / source.name
+            total += 1
+            equal += compare(
+                f"fork/{source.name}", bk_dump(bookkeeper, ledger_dir),
+                rledger_checked(ledger_dir), args.diff_lines,
+            )
         for source, name in ledgers:
             if args.only and args.only not in name:
                 continue

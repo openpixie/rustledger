@@ -1,0 +1,7 @@
+2024-01-01 open Assets:Cash
+2024-01-01 open Expenses:Food
+2024-01-01 open Expenses:Drink
+2024-01-02 * "x"
+  Assets:Cash
+  Expenses:Food  10 EUR
+  Expenses:Drink  5 USD

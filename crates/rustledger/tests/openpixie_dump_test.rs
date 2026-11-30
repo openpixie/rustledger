@@ -77,9 +77,12 @@ fn each_fixture_equals_the_python_reference() {
     let mut names: Vec<String> = std::fs::read_dir(fixtures())
         .expect("fixtures")
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        // A directory without `expected.json` holds files another fixture
+        // includes.
+        .filter(|name| fixtures().join(name).join("expected.json").is_file())
         .collect();
     names.sort();
-    assert!(names.len() >= 4, "{names:?}");
+    assert!(names.len() >= 14, "{names:?}");
     for name in names {
         let expected = std::fs::read_to_string(fixtures().join(&name).join("expected.json"))
             .expect("expected.json");
