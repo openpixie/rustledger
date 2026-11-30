@@ -84,6 +84,7 @@ enum Commands {
         args: rustledger::cmd::check::Args,
     },
 
+    Dump(rustledger::cmd::dump::Args), // openpixie (OPENPIXIE.md)
     /// Query beancount files with BQL
     #[command(alias = "q")]
     Query {
@@ -406,6 +407,7 @@ fn main() -> ExitCode {
                 Err(e) => exit_with_error(&e, 2),
             }
         }
+        Commands::Dump(args) => rustledger::cmd::dump::main(&args), // openpixie (OPENPIXIE.md)
         Commands::Query { mut args } => {
             // If no file specified, try to get from config
             if args.file.is_none() && args.generate_completions.is_none() {

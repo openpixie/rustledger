@@ -2306,11 +2306,13 @@ fn read_arith_sum<T: TokenView>(tokens: &[T], cursor: &mut usize) -> ArithStep {
             crate::SyntaxKind::PLUS => {
                 *cursor += 1;
                 let rhs = read_arith_term(tokens, cursor)?;
+                let rhs = rustledger_core::openpixie::arith_step(&mut result, rhs, '+'); // openpixie (OPENPIXIE.md)
                 result = result.zip(rhs).and_then(|(a, b)| a.checked_add(b));
             }
             crate::SyntaxKind::MINUS => {
                 *cursor += 1;
                 let rhs = read_arith_term(tokens, cursor)?;
+                let rhs = rustledger_core::openpixie::arith_step(&mut result, rhs, '-'); // openpixie (OPENPIXIE.md)
                 result = result.zip(rhs).and_then(|(a, b)| a.checked_sub(b));
             }
             _ => break,
@@ -2327,6 +2329,7 @@ fn read_arith_term<T: TokenView>(tokens: &[T], cursor: &mut usize) -> ArithStep 
             crate::SyntaxKind::STAR => {
                 *cursor += 1;
                 let rhs = read_arith_primary(tokens, cursor)?;
+                let rhs = rustledger_core::openpixie::arith_step(&mut result, rhs, '*'); // openpixie (OPENPIXIE.md)
                 result = result.zip(rhs).and_then(|(a, b)| a.checked_mul(b));
             }
             crate::SyntaxKind::SLASH => {

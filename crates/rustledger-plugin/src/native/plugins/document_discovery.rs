@@ -165,6 +165,8 @@ impl NativePlugin for DocumentDiscoveryPlugin {
                 existing_docs.insert(normalized);
             }
         }
+        // Beancount writes a found document beside a `document` entry naming it. // openpixie (OPENPIXIE.md)
+        existing_docs.retain(|_| !rustledger_core::openpixie::beancount_mode()); // openpixie (OPENPIXIE.md)
 
         // Accounts the ledger names anywhere, the set beancount restricts
         // discovery to (`getters.get_accounts`): `open`, `close`, `balance`,

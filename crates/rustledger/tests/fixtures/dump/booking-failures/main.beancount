@@ -1,0 +1,17 @@
+2024-01-01 open Assets:Bank
+2024-01-01 open Expenses:Food
+2024-01-01 open Assets:Broker
+2024-01-02 * "two autos"
+  Assets:Bank
+  Expenses:Food
+2024-01-03 * "buy"
+  Assets:Broker  1 HOOL {10 EUR}
+  Assets:Bank  -10 EUR
+2024-01-04 * "buy"
+  Assets:Broker  1 HOOL {20 EUR}
+  Assets:Bank  -20 EUR
+2024-01-05 * "ambiguous"
+  Assets:Broker  -1 HOOL {}
+  Assets:Bank  15 EUR
+  Expenses:Food  1 USD
+  Assets:Bank  -1 USD

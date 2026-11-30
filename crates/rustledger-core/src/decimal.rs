@@ -39,6 +39,7 @@ use rust_decimal::Decimal;
 /// answer — the same one we returned before this function existed.
 #[must_use]
 pub fn add_python_scale(a: Decimal, b: Decimal) -> Decimal {
+    crate::openpixie_return!(crate::openpixie::mode_add(a, b)); // openpixie (OPENPIXIE.md)
     let mut sum = a + b;
     let target = a.scale().max(b.scale());
     if sum.scale() < target {
@@ -65,6 +66,7 @@ pub fn sub_python_scale(a: Decimal, b: Decimal) -> Decimal {
 /// expression evaluator needs.
 #[must_use]
 pub fn checked_add_python_scale(a: Decimal, b: Decimal) -> Option<Decimal> {
+    crate::openpixie_return!(crate::openpixie::mode_add(a, b).map(Some)); // openpixie (OPENPIXIE.md)
     let mut sum = a.checked_add(b)?;
     let target = a.scale().max(b.scale());
     if sum.scale() < target {

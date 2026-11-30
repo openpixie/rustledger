@@ -55,6 +55,7 @@ pub mod intern;
 pub mod inventory;
 pub mod meta_json;
 pub mod metadata;
+pub mod openpixie; // openpixie (OPENPIXIE.md)
 pub mod position;
 pub mod py_regex;
 pub mod shift_spans_impls;

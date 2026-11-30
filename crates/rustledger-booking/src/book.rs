@@ -2605,6 +2605,7 @@ impl BookingEngine {
             mark_unsolved_costs(&mut candidate);
         }
         let _ = crate::interpolate::interpolate_in_place_undoable_with(&mut candidate, tolerances)?;
+        rustledger_core::openpixie::undate_solved_lots(txn, &mut candidate); // openpixie (OPENPIXIE.md)
         self.apply(&candidate)?;
         *txn = candidate;
         Ok(booked.gains)

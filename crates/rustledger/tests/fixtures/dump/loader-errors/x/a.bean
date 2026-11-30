@@ -1,0 +1,5 @@
+2024-01-01 open Assets:A
+plugin "beancount.plugins.auto_accounts"
+2024-01-02 * "x"
+  Assets:Undeclared  1 EUR
+  Assets:A  -1 EUR

@@ -1,0 +1,10 @@
+option "booking_method" "FIFO"
+include "a.beancount"
+2024-01-01 open Assets:Broker
+2024-01-02 * "Buy at 20"
+  Assets:Broker  1 HOOL {20 EUR}
+  Equity:Opening
+2024-01-01 open Equity:Opening
+2024-01-03 * "Sell"
+  Assets:Broker  -1 HOOL {}
+  Equity:Opening

@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 13
+      },
+      "account": "Assets:Bank",
+      "currencies": [
+        "EUR"
+      ],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 14
+      },
+      "account": "Assets:Broker",
+      "currencies": [
+        "HOOL",
+        "EUR"
+      ],
+      "booking": "FIFO"
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 15
+      },
+      "account": "Assets:Cash",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 16
+      },
+      "account": "Equity:Opening",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 17
+      },
+      "account": "Expenses:Food",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "commodity",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 10,
+        "name": "Hooli"
+      },
+      "currency": "HOOL"
+    },
+    {
+      "type": "pad",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 19,
+        "why": "opening"
+      },
+      "account": "Assets:Cash",
+      "source_account": "Equity:Opening"
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 19,
+        "why": "opening"
+      },
+      "flag": "P",
+      "payee": null,
+      "narration": "(Padding inserted for Balance of 50.00 EUR for difference 50.00 EUR)",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Cash",
+          "units": {
+            "number": "50.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 22,
+            "checked": true
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "-50.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 22,
+            "checked": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "balance",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 22,
+        "checked": true
+      },
+      "account": "Assets:Cash",
+      "amount": {
+        "number": "50.00",
+        "currency": "EUR"
+      },
+      "tolerance": null,
+      "diff_amount": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-05",
+      "meta": {
+        "filename": "other.beancount",
+        "lineno": 1
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Other file",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "other.beancount",
+            "lineno": 2
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "-1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "other.beancount",
+            "lineno": 3
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-05",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 25,
+        "zeta": "first in source",
+        "text": "plain",
+        "yes": true,
+        "count": {
+          "number": "12.50"
+        },
+        "day": {
+          "date": "2024-01-31"
+        },
+        "cost": {
+          "number": "3.10",
+          "currency": "EUR"
+        },
+        "account": "Assets:Bank",
+        "currency": "EUR",
+        "tag": "lunch",
+        "ratio": {
+          "number": "2.333333333333333333333333333"
+        },
+        "nothing": null
+      },
+      "flag": "*",
+      "payee": "Shop",
+      "narration": "Lunch",
+      "tags": [
+        "a",
+        "food"
+      ],
+      "links": [
+        "receipt-1"
+      ],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-12.50",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 37,
+            "note": "posting meta"
+          }
+        },
+        {
+          "account": "Expenses:Food",
+          "units": {
+            "number": "12.50",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 39
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-06",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 41
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Buy",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "100.00",
+            "currency": "EUR",
+            "date": "2024-01-06",
+            "label": "lot1"
+          },
+          "price": {
+            "number": "100.3333333333333333333333333",
+            "currency": "EUR"
+          },
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 42
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-300.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 43
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-06",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 46
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Buy at a total cost",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "3.333333333333333333333333333",
+            "currency": "EUR",
+            "date": "2024-01-06",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 47
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-9.999999999999999999999999999",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 48
+          }
+        }
+      ]
+    },
+    {
+      "type": "price",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 50
+      },
+      "currency": "HOOL",
+      "amount": {
+        "number": "101.50",
+        "currency": "EUR"
+      }
+    },
+    {
+      "type": "event",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 51
+      },
+      "event_type": "location",
+      "description": "Berlin"
+    },
+    {
+      "type": "note",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 52
+      },
+      "account": "Assets:Bank",
+      "comment": "Called the bank",
+      "tags": [],
+      "links": []
+    },
+    {
+      "type": "query",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 54
+      },
+      "name": "cash",
+      "query_string": "SELECT account"
+    },
+    {
+      "type": "custom",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 55
+      },
+      "custom_type": "budget",
+      "values": [
+        {
+          "type": "string",
+          "value": "x"
+        },
+        {
+          "type": "account",
+          "value": "Assets:Bank"
+        },
+        {
+          "type": "number",
+          "value": "2.5"
+        },
+        {
+          "type": "amount",
+          "value": {
+            "number": "10.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "type": "date",
+          "value": "2024-02-01"
+        },
+        {
+          "type": "boolean",
+          "value": true
+        }
+      ]
+    },
+    {
+      "type": "document",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 53
+      },
+      "account": "Assets:Bank",
+      "filename": "docs/receipt.pdf",
+      "tags": [],
+      "links": []
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-08",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 57
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Does not balance",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-10.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 58
+          }
+        },
+        {
+          "account": "Expenses:Food",
+          "units": {
+            "number": "9.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 59
+          }
+        }
+      ]
+    },
+    {
+      "type": "balance",
+      "date": "2024-01-09",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 61
+      },
+      "account": "Assets:Bank",
+      "amount": {
+        "number": "1.00",
+        "currency": "EUR"
+      },
+      "tolerance": null,
+      "diff_amount": {
+        "number": "-332.5000000000000000000000000",
+        "currency": "EUR"
+      }
+    },
+    {
+      "type": "balance",
+      "date": "2024-01-10",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 63
+      },
+      "account": "Assets:Cash",
+      "amount": {
+        "number": "50.00",
+        "currency": "EUR"
+      },
+      "tolerance": "0.01",
+      "diff_amount": null
+    },
+    {
+      "type": "close",
+      "date": "2024-12-31",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 65
+      },
+      "account": "Expenses:Food"
+    }
+  ],
+  "errors": [
+    {
+      "kind": "validation",
+      "filename": "main.beancount",
+      "lineno": 57,
+      "message": ""
+    },
+    {
+      "kind": "balance",
+      "filename": "main.beancount",
+      "lineno": 61,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Every requirement",
+    "operating_currency": [
+      "EUR",
+      "USD"
+    ],
+    "display_precision": {
+      "EUR": "0.01"
+    },
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [
+      "docs"
+    ],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount",
+    "other.beancount"
+  ]
+}

@@ -1,0 +1,37 @@
+; Numbers Beancount computes (docs/ledger-json.md, "Computed numbers"). Every account and amount is invented.
+option "operating_currency" "EUR"
+
+2024-01-01 open Assets:Broker
+2024-01-01 open Assets:Bank
+2024-01-01 open Expenses:Fees
+
+2024-01-02 * "Inexact total price"
+  Assets:Broker  3 HOOL @@ 10.00 EUR
+  Assets:Bank
+
+2024-01-03 * "Inexact total cost, no cost date"
+  Assets:Broker  3 HOOL {{10.00 EUR}}
+  Assets:Bank
+
+2024-01-04 * "Compound cost"
+  Assets:Broker  3 HOOL {1.5 # 10 EUR}
+  Assets:Bank
+
+2024-01-05 * "Interpolation quantized to the coarsest EUR number"
+  Assets:Broker  3 HOOL @@ 10.00 EUR
+  Assets:Bank  -5.00 EUR
+  Expenses:Fees
+
+2024-01-06 * "Interpolation that comes to zero"
+  Assets:Bank  -5.00 EUR
+  Expenses:Fees  5.00 EUR
+  Assets:Broker
+
+2024-01-07 * "Inexact interpolated units"
+  Assets:Broker  HOOL {3 EUR}
+  Assets:Bank  -10 EUR
+
+2024-01-08 * "Number expression in metadata"
+  ratio: 7/3
+  Assets:Bank  1.00 EUR
+  Expenses:Fees

@@ -60,7 +60,6 @@ pub use document_discovery::{
 };
 pub use effective_date::EffectiveDatePlugin;
 pub use entity_balance::EntityBalancePlugin; // openpixie (OPENPIXIE.md)
-pub use recurring::RecurringPlugin; // openpixie (OPENPIXIE.md)
 pub use forecast::ForecastPlugin;
 pub use generate_base_ccy_prices::GenerateBaseCcyPricesPlugin;
 pub use implicit_prices::ImplicitPricesPlugin;
@@ -69,6 +68,7 @@ pub use no_duplicates::NoDuplicatesPlugin;
 pub use no_unused::NoUnusedPlugin;
 pub use one_commodity::OneCommodityPlugin;
 pub use pedantic::PedanticPlugin;
+pub use recurring::RecurringPlugin; // openpixie (OPENPIXIE.md)
 pub use rename_accounts::RenameAccountsPlugin;
 pub use rx_txn::RxTxnPlugin;
 pub use sell_gains::SellGainsPlugin;

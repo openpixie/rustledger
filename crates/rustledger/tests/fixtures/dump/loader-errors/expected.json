@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "x/a.bean",
+        "lineno": 1
+      },
+      "account": "Assets:A",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 5
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "x/a.bean",
+        "lineno": 3
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "x",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Undeclared",
+          "units": {
+            "number": "1",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "x/a.bean",
+            "lineno": 4
+          }
+        },
+        {
+          "account": "Assets:A",
+          "units": {
+            "number": "-1",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "x/a.bean",
+            "lineno": 5
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "kind": "parse",
+      "filename": "<load>",
+      "lineno": 0,
+      "message": ""
+    },
+    {
+      "kind": "parse",
+      "filename": "<load>",
+      "lineno": 0,
+      "message": ""
+    },
+    {
+      "kind": "plugin",
+      "filename": "<load>",
+      "lineno": 0,
+      "message": "",
+      "plugin": "no.such.module"
+    },
+    {
+      "kind": "validation",
+      "filename": "x/a.bean",
+      "lineno": 3,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount",
+    "x/a.bean"
+  ]
+}

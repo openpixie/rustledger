@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "account": "Assets:Broker",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 5
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 6
+      },
+      "account": "Expenses:Fees",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 8
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Inexact total price",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": null,
+          "price": {
+            "number": "3.333333333333333333333333333",
+            "currency": "EUR"
+          },
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 9
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-9.999999999999999999999999999",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 12
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Inexact total cost, no cost date",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "3.333333333333333333333333333",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 13
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-9.999999999999999999999999999",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 14
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-04",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 16
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Compound cost",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "4.833333333333333333333333333",
+            "currency": "EUR",
+            "date": "2024-01-04",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 17
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-14.50000000000000000000000000",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 18
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-05",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 20
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Interpolation quantized to the coarsest EUR number",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": null,
+          "price": {
+            "number": "3.333333333333333333333333333",
+            "currency": "EUR"
+          },
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 21
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-5.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 22
+          }
+        },
+        {
+          "account": "Expenses:Fees",
+          "units": {
+            "number": "-5.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 23
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-06",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 25
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Interpolation that comes to zero",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-5.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 26
+          }
+        },
+        {
+          "account": "Expenses:Fees",
+          "units": {
+            "number": "5.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 27
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-07",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 30
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Inexact interpolated units",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "3.333333333333333333333333333",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "3",
+            "currency": "EUR",
+            "date": null,
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 31
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-10",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 32
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-08",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 34,
+        "ratio": {
+          "number": "2.333333333333333333333333333"
+        }
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Number expression in metadata",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 36
+          }
+        },
+        {
+          "account": "Expenses:Fees",
+          "units": {
+            "number": "-1.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 37
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "kind": "validation",
+      "filename": "main.beancount",
+      "lineno": 30,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [
+      "EUR"
+    ],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

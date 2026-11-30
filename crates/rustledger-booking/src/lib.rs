@@ -48,6 +48,7 @@ use rust_decimal::Decimal;
 use rust_decimal::prelude::Signed;
 use rustc_hash::FxHashMap;
 use rustledger_core::{Amount, Currency, IncompleteAmount, Transaction};
+use rustledger_core::{openpixie as op, openpixie_return}; // openpixie (OPENPIXIE.md)
 
 /// Beancount's default `tolerance_multiplier` option, 0.5: for a caller that
 /// has no ledger options, such as a WIT call that carries none.
@@ -850,6 +851,7 @@ fn cost_number_weight_generic<D: WeightNum>(
     units_number: Decimal,
     number: &rustledger_core::CostNumber,
 ) -> Option<D> {
+    openpixie_return!(op::mode_cost_weight(units_number, number); D::from_decimal); // openpixie (OPENPIXIE.md)
     let signum = units_number.signum();
     // `PerUnitFromTotal` and `Total` both carry a preserved total — using it
     // avoids the division-then-multiplication precision loss of recomputing from
@@ -1025,6 +1027,7 @@ fn price_weight_generic<D: WeightNum>(
     price_number: Decimal,
     kind: rustledger_core::PriceKind,
 ) -> Option<D> {
+    openpixie_return!(op::mode_price_weight(units_number, price_number, kind); D::from_decimal); // openpixie (OPENPIXIE.md)
     let signum = units_number.signum();
     match kind {
         rustledger_core::PriceKind::Unit => D::from_decimal(units_number.abs())
