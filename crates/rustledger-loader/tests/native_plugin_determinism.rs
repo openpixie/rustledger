@@ -161,6 +161,24 @@ fn fixture(name: &str, docs: &Path) -> Option<String> {
              2024-01-01 open Assets:Personal:Cash\n2024-01-01 open Expenses:Business:Cloud\n\
              2024-01-02 * \"x\"\n  Expenses:Business:Cloud  5 USD\n  Assets:Personal:Cash  -5 USD\n"
             .to_string(),
+        // openpixie (OPENPIXIE.md): three monthly charges are one series.
+        "recurring" => {
+            let config = docs.join("recurring.json");
+            std::fs::write(&config, r#"{"banks": ["Assets:Personal:Bank"]}"#).unwrap();
+            let mut source = format!(
+                "plugin \"recurring\" \"{}\"\n\
+                 2024-01-01 open Assets:Personal:Bank\n2024-01-01 open Expenses:Personal:Phone\n",
+                config.display()
+            );
+            for month in 1..=3 {
+                source.push_str(&format!(
+                    "2024-0{month}-05 * \"Example Phone\" \"\"\n  txn_id: \"t_{month}\"\n  \
+                     payee_key: \"example phone\"\n  Assets:Personal:Bank  -20.00 EUR\n  \
+                     Expenses:Personal:Phone  20.00 EUR\n"
+                ));
+            }
+            source
+        }
         // `Assets:ZA`'s target is `Assets:ZB`, itself a zerosum account, so
         // the order the accounts are matched in decides the result.
         "zerosum" => "plugin \"beancount.plugins.zerosum\" \

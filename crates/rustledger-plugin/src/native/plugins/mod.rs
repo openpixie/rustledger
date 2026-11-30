@@ -30,6 +30,7 @@ mod option_symbol;
 mod pedantic;
 mod py_literal;
 pub mod py_regex;
+mod recurring; // openpixie (OPENPIXIE.md)
 mod rename_accounts;
 mod rx_txn;
 mod sell_gains;
@@ -59,6 +60,7 @@ pub use document_discovery::{
 };
 pub use effective_date::EffectiveDatePlugin;
 pub use entity_balance::EntityBalancePlugin; // openpixie (OPENPIXIE.md)
+pub use recurring::RecurringPlugin; // openpixie (OPENPIXIE.md)
 pub use forecast::ForecastPlugin;
 pub use generate_base_ccy_prices::GenerateBaseCcyPricesPlugin;
 pub use implicit_prices::ImplicitPricesPlugin;
