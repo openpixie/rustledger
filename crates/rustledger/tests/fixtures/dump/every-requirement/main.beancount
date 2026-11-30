@@ -1,0 +1,65 @@
+; rledger dump: every entry type and each requirement of openpixie/bookkeeper#146. Every account and amount is invented.
+option "title" "Every requirement"
+option "operating_currency" "EUR"
+option "operating_currency" "USD"
+option "display_precision" "EUR:0.01"
+option "documents" "docs"
+
+include "other.beancount"
+
+2024-01-01 commodity HOOL
+  name: "Hooli"
+
+2024-01-01 open Assets:Bank EUR
+2024-01-01 open Assets:Broker HOOL,EUR "FIFO"
+2024-01-01 open Assets:Cash
+2024-01-01 open Equity:Opening
+2024-01-01 open Expenses:Food
+
+2024-01-02 pad Assets:Cash Equity:Opening
+  why: "opening"
+
+2024-01-03 balance Assets:Cash 50.00 EUR
+  checked: TRUE
+
+2024-01-05 * "Shop" "Lunch" #food ^receipt-1 #a
+  zeta: "first in source"
+  text: "plain"
+  yes: TRUE
+  count: 12.50
+  day: 2024-01-31
+  cost: 3.10 EUR
+  account: Assets:Bank
+  currency: EUR
+  tag: #lunch
+  ratio: 7/3
+  nothing:
+  Assets:Bank  -12.50 EUR
+    note: "posting meta"
+  Expenses:Food
+
+2024-01-06 * "Buy"
+  Assets:Broker  3 HOOL {100.00 EUR, 2024-01-06, "lot1"} @@ 301.00 EUR
+  Assets:Bank  -300.00 EUR
+  Expenses:Food
+
+2024-01-06 * "Buy at a total cost"
+  Assets:Broker  3 HOOL {{10.00 EUR}}
+  Assets:Bank
+
+2024-01-07 price HOOL 101.50 EUR
+2024-01-07 event "location" "Berlin"
+2024-01-07 note Assets:Bank "Called the bank"
+2024-01-07 document Assets:Bank "docs/receipt.pdf"
+2024-01-07 query "cash" "SELECT account"
+2024-01-07 custom "budget" "x" Assets:Bank 2.5 10.00 EUR 2024-02-01 TRUE
+
+2024-01-08 * "Does not balance"
+  Assets:Bank  -10.00 EUR
+  Expenses:Food  9.00 EUR
+
+2024-01-09 balance Assets:Bank 1.00 EUR
+
+2024-01-10 balance Assets:Cash 50.00 ~ 0.01 EUR
+
+2024-12-31 close Expenses:Food

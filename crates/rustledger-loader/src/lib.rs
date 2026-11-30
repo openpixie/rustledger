@@ -41,6 +41,7 @@ pub mod cache;
 mod dedup;
 pub mod discover;
 mod invalid_utf8;
+mod openpixie; // openpixie (OPENPIXIE.md)
 mod options;
 mod phase;
 mod process;

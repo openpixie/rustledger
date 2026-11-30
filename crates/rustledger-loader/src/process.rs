@@ -564,6 +564,8 @@ pub struct LedgerError {
     /// Whether this booking failure restates a validator E3002. See
     /// [`Self::restates_ambiguous_elision`].
     restates_e3002: bool,
+    /// The `plugin` line or `--native-plugin` name whose run gave this error. // openpixie (OPENPIXIE.md)
+    pub plugin: Option<String>, // openpixie (OPENPIXIE.md)
     /// Whether the validator reported this. See
     /// [`Self::is_validation_finding`].
     validation_finding: bool,
@@ -611,6 +613,7 @@ impl LedgerError {
             option_refusal: false,
             validation_finding: false,
             restates_e3002: false,
+            plugin: None, // openpixie (OPENPIXIE.md)
         }
     }
 
@@ -632,6 +635,7 @@ impl LedgerError {
             option_refusal: false,
             validation_finding: false,
             restates_e3002: false,
+            plugin: None, // openpixie (OPENPIXIE.md)
         }
     }
 
@@ -917,6 +921,7 @@ pub fn process(raw: LoadResult, options: &LoadOptions) -> Result<Ledger, Process
         rustledger_core::NaiveDate::MAX
     };
 
+    let raw = crate::openpixie::beancount_order(raw); // openpixie (OPENPIXIE.md)
     let synthed = crate::Directives::<crate::Raw>::from_parser(raw.directives)
         .sort()
         .apply_synth_plugins(
@@ -1142,6 +1147,7 @@ impl crate::Directives<crate::Raw> {
     /// and the display order survives the rest of the pipeline.
     #[must_use]
     pub(crate) fn sort(mut self) -> crate::Directives<crate::Sorted> {
+        rustledger_core::openpixie_return!(crate::openpixie::presorted(&mut self)); // openpixie (OPENPIXIE.md)
         self.as_vec_mut().sort_by_key(canonical_sort_key);
         crate::Directives::new_unchecked(std::mem::take(self.as_vec_mut()))
     }
@@ -1569,6 +1575,7 @@ fn run_booking(
             // the ledger.
             match engine.book_interpolate_apply(txn) {
                 Ok(txn_gains) => {
+                    rustledger_core::openpixie::beancount_posting_order(txn); // openpixie (OPENPIXIE.md)
                     if let Some(g) = gains.as_deref_mut() {
                         g.extend(txn_gains);
                     }
@@ -1962,7 +1969,9 @@ fn dispatch_plugins(
         (_, Some(_)) | (PluginPass::PostBooking, None) => rustledger_plugin::PluginPass::Regular,
         (PluginPass::PreBookingSynth, None) => rustledger_plugin::PluginPass::Synth,
     };
+    let mut openpixie_run: Option<(usize, &str)> = None; // openpixie (OPENPIXIE.md)
     for invocation in &entries {
+        crate::openpixie::next_plugin(errors, &mut openpixie_run, Some(&invocation.name)); // openpixie (OPENPIXIE.md)
         // A native-only host skips WASM and Python references BEFORE
         // resolution, so the result cannot depend on which runtimes were
         // compiled in: resolving would run such a plugin in one build and
@@ -2038,6 +2047,7 @@ fn dispatch_plugins(
             Err(e) => errors.push(run_error_to_ledger(&e).with_plugin_failure()),
         }
     }
+    crate::openpixie::next_plugin(errors, &mut openpixie_run, None); // openpixie (OPENPIXIE.md)
 
     // No final wrapper→directive conversion needed: `apply_plugin_ops`
     // updates `directives` in place after each plugin call, preserving
@@ -2293,6 +2303,7 @@ fn apply_plugin_ops(
                 // would produce a corrupt edit. Reset any inner posting
                 // span that doesn't refer to a real loaded file or that
                 // exceeds the file's length to `Spanned::synthesized`.
+                crate::openpixie::keep_meta_order(&directives[i].value, &mut directive); // openpixie (OPENPIXIE.md)
                 sanitize_inner_posting_spans(&mut directive, source_map);
                 new_directives.push(Spanned {
                     value: directive,
@@ -2835,6 +2846,7 @@ pub fn validation_error_to_ledger_error(
         option_refusal: false,
         validation_finding: true,
         restates_e3002: false,
+        plugin: None, // openpixie (OPENPIXIE.md)
     }
 }
 

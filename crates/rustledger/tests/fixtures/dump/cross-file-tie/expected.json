@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 3
+      },
+      "account": "Assets:Broker",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 7
+      },
+      "account": "Equity:Opening",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "a.beancount",
+        "lineno": 4
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Buy at 10",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "1",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "10",
+            "currency": "EUR",
+            "date": "2024-01-02",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "a.beancount",
+            "lineno": 5
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "-10",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "a.beancount",
+            "lineno": 6
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Buy at 20",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "1",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "20",
+            "currency": "EUR",
+            "date": "2024-01-02",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 5
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "-20",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 6
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 8
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "Sell",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "-1",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "10",
+            "currency": "EUR",
+            "date": "2024-01-02",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 9
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "10",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "FIFO",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "a.beancount",
+    "main.beancount"
+  ]
+}

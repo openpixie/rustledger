@@ -4,6 +4,7 @@
 
 use rust_decimal::Decimal;
 use rust_decimal::prelude::Signed;
+use rustledger_core::openpixie as op; // openpixie (OPENPIXIE.md)
 use rustledger_core::{
     Amount, BookedCost, CostNumber, CostSpec, Currency, IncompleteAmount, Transaction,
 };
@@ -292,6 +293,7 @@ fn accumulate_residual(
     amount: Decimal,
 ) {
     let slot = residuals.slot(currency);
+    let amount = rustledger_core::openpixie::fold(slot, amount); // openpixie (OPENPIXIE.md)
     match slot.checked_add(amount) {
         Some(v) => *slot = v,
         None => {
@@ -1813,6 +1815,7 @@ fn interpolate_inner(
                                 )
                             }
                         };
+                        let signed = op::price_term(amount.number, price_amt, price.kind, signed); // openpixie (OPENPIXIE.md)
                         accumulate_residual(&mut residuals, &mut unrepresentable, &curr, signed);
                     } else if let Some(IncompleteAmount::NumberOnly(price_number)) =
                         price.amount.as_ref()
@@ -2332,6 +2335,7 @@ fn interpolate_inner(
                 currency: weight_currency,
             });
         };
+        let quotient = op::quotient(residual, multiplier, quotient); // openpixie (OPENPIXIE.md)
         let interpolated = round_interpolated_bounded(
             quotient,
             tolerances.grid(&units_currency),

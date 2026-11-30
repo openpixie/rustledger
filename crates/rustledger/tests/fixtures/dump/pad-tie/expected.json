@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Assets:Cash",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 3
+      },
+      "account": "Equity:Opening",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2024-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "account": "Expenses:Food",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 5
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "spend",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Cash",
+          "units": {
+            "number": "-10.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 6
+          }
+        },
+        {
+          "account": "Expenses:Food",
+          "units": {
+            "number": "10.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 7
+          }
+        }
+      ]
+    },
+    {
+      "type": "pad",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 8,
+        "note": "pad meta"
+      },
+      "account": "Assets:Cash",
+      "source_account": "Equity:Opening"
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 8,
+        "note": "pad meta"
+      },
+      "flag": "P",
+      "payee": null,
+      "narration": "(Padding inserted for Balance of 50.00 EUR for difference 60.00 EUR)",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Cash",
+          "units": {
+            "number": "60.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10,
+            "check": true
+          }
+        },
+        {
+          "account": "Equity:Opening",
+          "units": {
+            "number": "-60.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10,
+            "check": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "balance",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 10,
+        "check": true
+      },
+      "account": "Assets:Cash",
+      "amount": {
+        "number": "50.00",
+        "currency": "EUR"
+      },
+      "tolerance": null,
+      "diff_amount": null
+    },
+    {
+      "type": "pad",
+      "date": "2024-01-04",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 12
+      },
+      "account": "Assets:Cash",
+      "source_account": "Equity:Opening"
+    },
+    {
+      "type": "balance",
+      "date": "2024-01-05",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 13
+      },
+      "account": "Assets:Cash",
+      "amount": {
+        "number": "50.00",
+        "currency": "EUR"
+      },
+      "tolerance": null,
+      "diff_amount": null
+    }
+  ],
+  "errors": [
+    {
+      "kind": "validation",
+      "filename": "main.beancount",
+      "lineno": 12,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [
+      "EUR"
+    ],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

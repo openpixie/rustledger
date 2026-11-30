@@ -268,7 +268,7 @@ fn build_global_registry() -> NativePluginRegistry {
         Box::new(CapitalGainsGainLossPlugin),
         Box::new(BoxAccrualPlugin),
         Box::new(EntityBalancePlugin), // openpixie (OPENPIXIE.md)
-        Box::new(RecurringPlugin), // openpixie (OPENPIXIE.md)
+        Box::new(RecurringPlugin),     // openpixie (OPENPIXIE.md)
     ];
     NativePluginRegistry { synth, regular }
 }
