@@ -1,0 +1,402 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 1
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Assets:A",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 3
+      },
+      "account": "Assets:B",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "account": "Assets:C",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 5
+      },
+      "account": "Assets:D",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 6
+      },
+      "account": "Assets:E",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 7
+      },
+      "account": "Assets:F",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 9
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "per-unit part written, the total solved",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:A",
+          "units": {
+            "number": "5",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "2.0",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-10",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 11
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 13
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "total part written, the per-unit solved",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:B",
+          "units": {
+            "number": "5",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "2",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 14
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-10",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 15
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 17
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "total part, a quotient",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:C",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "4.833333333333333333333333333",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 18
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-14.5",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 19
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 21
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "per-unit part, a quotient",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:D",
+          "units": {
+            "number": "3",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "3.333333333333333333333333333",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 22
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-10.00",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 23
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 25
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "a new short lot, per-unit part written: does not balance",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:E",
+          "units": {
+            "number": "-2",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "2",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 26
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "8",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 27
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 29
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "a new short lot, total part written: does not balance",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:F",
+          "units": {
+            "number": "-2",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "7.0",
+            "currency": "EUR",
+            "date": "2024-01-03",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 30
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "8",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 31
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "kind": "validation",
+      "filename": "main.beancount",
+      "lineno": 25,
+      "message": ""
+    },
+    {
+      "kind": "validation",
+      "filename": "main.beancount",
+      "lineno": 29,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

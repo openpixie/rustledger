@@ -1,0 +1,9 @@
+2020-01-01 open Assets:Bank
+2020-01-01 open Assets:Cash
+2020-01-01 open Assets:Other
+2020-01-01 open Expenses:Food
+2024-01-05 * "x"
+  Assets:Bank 10 GBP
+  Assets:Cash
+  Expenses:Food
+  Assets:Other

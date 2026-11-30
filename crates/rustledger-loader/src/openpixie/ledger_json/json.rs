@@ -173,7 +173,10 @@ fn write_items_in_parallel(out: &mut String, items: &[Json], level: usize) {
         // Every thread is started above, before the first is joined.
         let mut parts = Vec::with_capacity(handles.len());
         for handle in handles {
-            parts.push(handle.join().expect("a writer thread panicked"));
+            match handle.join() {
+                Ok(part) => parts.push(part),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
         }
         parts
     });

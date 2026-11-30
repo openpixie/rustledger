@@ -411,3 +411,232 @@ fn a_missing_file_exits_1() {
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
 }
+
+/// The root file of each ledger to compare: every fixture here, and with
+/// `OPENPIXIE_BOOKKEEPER_DIR` set to a bookkeeper checkout, its `ledger/` and
+/// each `main.beancount` under its `tests/`.
+fn every_root() -> Vec<PathBuf> {
+    fn under(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                under(&path, out);
+            } else if path.file_name().is_some_and(|n| n == "main.beancount") {
+                out.push(path);
+            }
+        }
+    }
+    let mut roots = Vec::new();
+    under(&fixtures(), &mut roots);
+    if let Some(bookkeeper) = std::env::var_os("OPENPIXIE_BOOKKEEPER_DIR") {
+        let bookkeeper = PathBuf::from(bookkeeper);
+        let ledger = bookkeeper.join("ledger/main.beancount");
+        if ledger.is_file() {
+            roots.push(ledger);
+        }
+        under(&bookkeeper.join("tests"), &mut roots);
+    }
+    roots.sort();
+    roots
+}
+
+/// The document a library caller gets: `ledger_json::load` with the
+/// loader's default options, no process.
+fn library_document(root: &Path) -> String {
+    use rustledger_loader::openpixie::ledger_json;
+    let doc = ledger_json::load(root, &rustledger_loader::LoadOptions::default())
+        .unwrap_or_else(|e| panic!("{}: {e}", root.display()));
+    ledger_json::to_string(&doc)
+}
+
+#[test]
+fn the_library_gives_the_bytes_rledger_dump_prints() {
+    let roots = every_root();
+    assert!(roots.len() >= 16, "{roots:?}");
+    for root in roots {
+        let path = root.to_str().expect("utf-8 path");
+        let printed = stdout(&run(&["dump", path]));
+        assert!(
+            library_document(&root) == printed,
+            "{path}: the library's document differs from rledger dump"
+        );
+    }
+}
+
+#[test]
+fn the_library_returns_the_documents_values() {
+    use rustledger_loader::openpixie::ledger_json::{self, Body, ErrorKind};
+    let doc = ledger_json::load(
+        &root("categorisation-failure"),
+        &rustledger_loader::LoadOptions::default(),
+    )
+    .expect("load");
+    // Beancount leaves out the transactions it cannot categorise, and the
+    // error is at the posting's line.
+    let lines: Vec<i64> = doc
+        .entries
+        .iter()
+        .filter(|e| matches!(e.body, Body::Transaction(_)))
+        .filter_map(|e| e.meta.lineno)
+        .collect();
+    assert_eq!(lines, [6, 20]);
+    let errors: Vec<(ErrorKind, i64)> = doc.errors.iter().map(|e| (e.kind, e.lineno)).collect();
+    assert_eq!(
+        errors,
+        [
+            (ErrorKind::Booking, 13),
+            (ErrorKind::Booking, 17),
+            (ErrorKind::Booking, 21)
+        ]
+    );
+    assert_eq!(doc.options.title, "Beancount");
+    assert_eq!(doc.includes, ["main.beancount"]);
+
+    // A tolerance option is a failure value, not an exit.
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("main.beancount");
+    std::fs::write(&path, "option \"tolerance_multiplier\" \"0.6\"\n").expect("write");
+    match ledger_json::load(&path, &rustledger_loader::LoadOptions::default()) {
+        Err(ledger_json::Failure::OutsideFormat(options)) => {
+            assert_eq!(options, ["tolerance_multiplier"]);
+        }
+        other => panic!("not refused: {other:?}"),
+    }
+    assert!(matches!(
+        ledger_json::load(
+            &dir.path().join("none.beancount"),
+            &rustledger_loader::LoadOptions::default()
+        ),
+        Err(ledger_json::Failure::NotFound(_))
+    ));
+}
+
+#[test]
+fn loads_on_two_threads_with_different_options_do_not_affect_each_other() {
+    // Beancount's numbers differ from rledger's on this ledger, so a mode
+    // that leaked from one thread to the other would change a result.
+    let root = root("computed-numbers");
+    let upstream = |root: &Path| {
+        let ledger = rustledger_loader::load(root, &rustledger_loader::LoadOptions::default())
+            .expect("load");
+        format!("{:?}", ledger.directives)
+    };
+    let expected_doc = library_document(&root);
+    let expected_upstream = upstream(&root);
+    assert_ne!(
+        expected_upstream,
+        {
+            let options = rustledger_loader::LoadOptions {
+                beancount_mode: true,
+                ..rustledger_loader::LoadOptions::default()
+            };
+            let ledger = rustledger_loader::load(&root, &options).expect("load");
+            format!("{:?}", ledger.directives)
+        },
+        "the two modes give one result: the test would prove nothing"
+    );
+    std::thread::scope(|scope| {
+        let beancount = scope.spawn(|| {
+            for _ in 0..20 {
+                assert_eq!(library_document(&root), expected_doc);
+            }
+        });
+        let plain = scope.spawn(|| {
+            for _ in 0..20 {
+                assert_eq!(upstream(&root), expected_upstream);
+            }
+        });
+        beancount.join().expect("the Beancount-mode thread");
+        plain.join().expect("the upstream thread");
+    });
+    // The calling thread is not left in Beancount mode.
+    assert!(!rustledger_core::openpixie::beancount_mode());
+}
+
+#[test]
+fn an_entry_says_whether_it_is_padding_and_names_its_directive() {
+    use rustledger_loader::openpixie::ledger_json::{self, Body};
+    let (doc, ledger) = ledger_json::load_with_ledger(
+        &root("padding-negative-zero"),
+        &ledger_json::LoadOptions::default(),
+    )
+    .expect("load");
+    assert!(doc.entries.iter().any(ledger_json::Entry::is_padding));
+    for entry in &doc.entries {
+        match entry.directive {
+            None => assert!(entry.is_padding()),
+            Some(index) => {
+                let directive = &ledger.directives[index].value;
+                assert_eq!(directive.type_name(), entry.type_name());
+                assert_eq!(directive.date(), entry.date);
+            }
+        }
+        if let Body::Transaction(t) = &entry.body {
+            assert_eq!(t.padding, entry.is_padding());
+            assert_eq!(t.padding, t.flag == 'P' && entry.directive.is_none());
+        }
+    }
+}
+
+#[test]
+fn a_tie_is_typed_and_prints_the_warning_text() {
+    use rustledger_loader::openpixie::ledger_json;
+    let doc = ledger_json::load(
+        &root("cross-file-tie"),
+        &ledger_json::LoadOptions::default(),
+    )
+    .expect("load");
+    let [tie] = doc.warnings.as_slice() else {
+        panic!("{:?}", doc.warnings);
+    };
+    assert_eq!(tie.files, ["a.beancount", "main.beancount"]);
+    assert_eq!(tie.line, 4);
+    assert!(tie.types.contains(&"transaction"));
+    assert_eq!(
+        tie.to_string(),
+        "warning: 2024-01-02 line 4: entries in a.beancount, main.beancount have one sort \
+         key; the dump books them in this file order, Beancount in the order it read the files"
+    );
+}
+
+#[test]
+fn a_ledger_in_memory_gives_the_document_of_the_same_files_on_disk() {
+    use rustledger_loader::openpixie::ledger_json;
+    // Ledgers without a `document` entry: whether its file exists is a
+    // question for the disk.
+    for name in [
+        "cross-file-tie",
+        "numbers",
+        "compound-augmentation",
+        "padding-negative-zero",
+    ] {
+        let dir = fixtures().join(name);
+        let mut fs = ledger_json::VirtualFileSystem::new();
+        for entry in std::fs::read_dir(&dir).expect("dir").flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "beancount") {
+                fs.add_file(&path, std::fs::read_to_string(&path).expect("read"));
+            }
+        }
+        let (doc, _) = ledger_json::load_with_fs(
+            &dir.join("main.beancount"),
+            &ledger_json::LoadOptions::default(),
+            Box::new(fs),
+        )
+        .expect("load");
+        let on_disk = library_document(&dir.join("main.beancount"));
+        let in_memory = ledger_json::to_string(&doc);
+        let first = in_memory
+            .lines()
+            .zip(on_disk.lines())
+            .position(|(a, b)| a != b);
+        assert!(
+            in_memory == on_disk,
+            "{name}: line {first:?}: {:?}",
+            first.map(|n| (in_memory.lines().nth(n), on_disk.lines().nth(n)))
+        );
+    }
+}

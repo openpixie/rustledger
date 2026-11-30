@@ -1,0 +1,33 @@
+option "booking_method" "FIFO"
+
+2020-01-01 open Assets:Bank
+2020-01-01 open Assets:Broker
+2020-01-01 open Assets:Other
+2020-01-01 open Income:Gains
+
+2024-01-02 * "buy"
+  Assets:Broker   2 HOOL {10 EUR}
+  Assets:Broker   2 HOOL {12 EUR}
+  Assets:Bank   -44 EUR
+
+2024-01-03 * "per-unit part that matches no lot"
+  Assets:Broker  -1 HOOL {11 # EUR}
+  Assets:Bank    13 EUR
+  Income:Gains
+
+2024-01-04 * "total part of the second lot"
+  Assets:Broker  -1 HOOL {# 12 EUR}
+  Assets:Bank
+
+2024-01-05 * "per-unit part of the second lot"
+  Assets:Broker  -1 HOOL {12 # EUR}
+  Assets:Bank    13 EUR
+  Income:Gains
+
+2024-01-06 * "both parts"
+  Assets:Broker  -1 HOOL {12 # 0 EUR}
+  Assets:Bank
+
+2024-01-07 * "no position: an augmentation with two missing numbers"
+  Assets:Other  -1 HOOL {1 # EUR}
+  Assets:Bank

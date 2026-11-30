@@ -1,7 +1,14 @@
 //! openpixie fork only (`OPENPIXIE.md`): what `rledger dump` needs from the
-//! loader that upstream does not keep.
+//! loader that upstream does not keep, and [`ledger_json`], the document
+//! `rledger dump` writes, for a library caller.
 
 use crate::LedgerError;
+
+mod booking;
+#[cfg(all(feature = "plugins", feature = "validation"))]
+pub mod ledger_json;
+
+pub use booking::{beancount_failure, before_booking};
 
 /// Name the plugin of each error one plugin run added ([`LedgerError::plugin`]).
 ///
@@ -100,7 +107,7 @@ pub fn beancount_order(mut raw: crate::LoadResult) -> crate::LoadResult {
     retain_parsed(&mut raw.directives, &offsets, &raw.source_map);
     for d in &mut raw.directives {
         if let rustledger_core::Directive::Transaction(txn) = &mut d.value {
-            solve_compound_parts(txn, &raw.source_map);
+            booking::unsolve_compound_parts(txn, &raw.source_map);
         }
     }
     let source_map = &raw.source_map;
@@ -200,62 +207,6 @@ fn retain_parsed(
     });
 }
 
-/// A compound cost with a part left out, `{1.1 # EUR}` or `{# 10 EUR}`, on
-/// units that are written and positive, made `{EUR}`: a cost to solve from
-/// the balance.
-///
-/// The parser reads a left-out part as zero, so rledger weighs the cost
-/// as written. Beancount solves the part from the balance (`interpolate_group`,
-/// `COST_TOTAL` or `COST_PER`), and the per-unit cost it then books is the
-/// weight over the units, which is what rledger books for `{EUR}`. The
-/// written part is found in the posting's text. For negative units (a
-/// reduction) Beancount's solved cost is not the weight over the units, and
-/// the cost is left as written.
-fn solve_compound_parts(txn: &mut rustledger_core::Transaction, source_map: &crate::SourceMap) {
-    use rustledger_core::{CostNumber, IncompleteAmount};
-    for posting in &mut txn.postings {
-        let Some(cost) = posting.value.cost.as_deref() else {
-            continue;
-        };
-        if !matches!(cost.number, Some(CostNumber::Compound { .. })) || cost.currency.is_none() {
-            continue;
-        }
-        if !matches!(&posting.value.units, Some(IncompleteAmount::Complete(a)) if a.number.is_sign_positive() && !a.number.is_zero())
-        {
-            continue;
-        }
-        let Some(file) = source_map.get(usize::from(posting.file_id)) else {
-            continue;
-        };
-        let text = file.source.as_str();
-        let line = text
-            .get(posting.span.start..posting.span.end.min(text.len()))
-            .unwrap_or("");
-        let Some(inner) = line.find('{').and_then(|open| {
-            line[open + 1..]
-                .find('}')
-                .map(|close| &line[open + 1..open + 1 + close])
-        }) else {
-            continue;
-        };
-        let Some((per, total)) = inner.split_once('#') else {
-            continue;
-        };
-        let written = |part: &str| {
-            part.trim()
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.' | '('))
-        };
-        if written(per) && written(total) {
-            continue;
-        }
-        if let Some(cost) = posting.value.cost.as_deref_mut() {
-            cost.number = None;
-        }
-    }
-}
-
 /// The matches of an include glob without the hidden ones, in Beancount mode.
 ///
 /// Python's `glob` does not match a name that starts with `.` by a wildcard
@@ -326,145 +277,12 @@ fn relative_names(source_map: &crate::SourceMap) -> Vec<String> {
 /// ([`beancount_failure`]), until the booking pass removes it
 /// ([`is_dropped`]). No transaction of a ledger has it: a flag is a printable
 /// character.
-const DROPPED: char = '\0';
+pub(crate) const DROPPED: char = '\0';
 
 /// Whether `directive` is a transaction [`beancount_failure`] left out.
 #[must_use]
 pub const fn is_dropped(directive: &rustledger_core::Directive) -> bool {
     matches!(directive, rustledger_core::Directive::Transaction(t) if t.flag == DROPPED)
-}
-
-/// What Beancount does with a transaction booking refused, in Beancount
-/// mode; `false` (upstream's handling) otherwise or for another failure.
-///
-/// Beancount books a transaction one currency group at a time
-/// (`booking_full._book`):
-///
-/// - more than one auto-posting is a categorisation error: the transaction
-///   is left out, and the error is at the second auto-posting;
-/// - a reduction error (no lot, more than one lot, too few units) leaves out
-///   the postings of that currency group, at the transaction's line;
-/// - more than one missing number in a group leaves out that group, at the
-///   first posting with a missing number.
-///
-/// The other groups are booked: the transaction is booked again without the
-/// failed group and stays, with no postings when none is left. `code` is the
-/// error's code, `place` the transaction's span and file.
-#[allow(clippy::too_many_arguments)]
-pub fn beancount_failure(
-    engine: &mut rustledger_booking::BookingEngine,
-    txn: &mut rustledger_core::Transaction,
-    error: &rustledger_booking::BookingError,
-    code: &str,
-    place: (rustledger_core::Span, u16),
-    source_map: &crate::SourceMap,
-    errors: &mut Vec<crate::LedgerError>,
-) -> bool {
-    use rustledger_core::{Currency, IncompleteAmount, Posting};
-    if !rustledger_core::openpixie::beancount_mode() {
-        return false;
-    }
-    let (txn_span, file_id) = place;
-    let push = |errors: &mut Vec<crate::LedgerError>, span: rustledger_core::Span| {
-        let mut err = crate::LedgerError::error(code, error.diagnostic_message(txn))
-            .with_source_span((span.start, span.end), file_id);
-        if let Some(location) = source_map.locate(file_id, span.start) {
-            // Validation may have reported this failure already (an E3002 for
-            // two elided postings): one error for one cause, as in Beancount.
-            let reported = errors.iter().any(|e| {
-                (e.code == code || e.code == "E3002")
-                    && e.location
-                        .as_ref()
-                        .is_some_and(|l| l.file == location.file && l.line == location.line)
-            });
-            if reported {
-                return;
-            }
-            err = err.with_location(location);
-        }
-        errors.push(err);
-    };
-    let autos: Vec<usize> = (0..txn.postings.len())
-        .filter(|&i| txn.postings[i].value.units.is_none() && txn.postings[i].value.price.is_none())
-        .collect();
-    if autos.len() > 1 {
-        push(errors, txn.postings[autos[1]].span);
-        txn.flag = DROPPED;
-        return true;
-    }
-    let reduction = matches!(code, "E4001" | "E4002" | "E4003");
-    if !reduction && code != "E3002" {
-        return false;
-    }
-    let Some(span) = error.posting_span(txn) else {
-        return false;
-    };
-    let Some(failed) = txn.postings.iter().position(|p| p.span == span) else {
-        return false;
-    };
-    // The group of a posting: its cost, price or units currency, or for a
-    // cost with no currency (`{}`), the cost currency of the lots it reduces.
-    let group_of = |posting: &Posting| -> Option<Currency> {
-        let written = |a: Option<&IncompleteAmount>| match a? {
-            IncompleteAmount::Complete(a) => Some(a.currency.clone()),
-            IncompleteAmount::CurrencyOnly(c) => Some(c.clone()),
-            IncompleteAmount::NumberOnly(_) => None,
-        };
-        if let Some(cost) = posting.cost.as_deref() {
-            return cost.currency.clone().or_else(|| {
-                let lots = engine.inventory(&posting.account)?;
-                let mut currencies = lots
-                    .positions()
-                    .filter_map(|p| p.cost.as_ref().map(|c| c.currency.clone()));
-                let first = currencies.next()?;
-                currencies.all(|c| c == first).then_some(first)
-            });
-        }
-        if let Some(price) = posting.price.as_deref() {
-            return written(price.amount.as_ref());
-        }
-        written(posting.units.as_ref())
-    };
-    let Some(group) = group_of(&txn.postings[failed].value) else {
-        return false;
-    };
-    let in_group: Vec<bool> = txn
-        .postings
-        .iter()
-        .map(|p| group_of(&p.value).as_ref() == Some(&group))
-        .collect();
-    let error_span = if reduction {
-        txn_span
-    } else {
-        (0..txn.postings.len())
-            .find(|&i| {
-                in_group[i]
-                    && !matches!(
-                        txn.postings[i].value.units,
-                        Some(IncompleteAmount::Complete(_))
-                    )
-            })
-            .map_or(span, |i| txn.postings[i].span)
-    };
-    push(errors, error_span);
-    let mut rest = txn.clone();
-    rest.postings = txn
-        .postings
-        .iter()
-        .zip(&in_group)
-        .filter(|(_, in_group)| !**in_group)
-        .map(|(p, _)| p.clone())
-        .collect();
-    let has_numbers = rest
-        .postings
-        .iter()
-        .any(|p| matches!(p.value.units, Some(IncompleteAmount::Complete(_))));
-    if has_numbers && engine.book_interpolate_apply(&mut rest).is_ok() {
-        *txn = rest;
-    } else {
-        txn.postings.clear();
-    }
-    true
 }
 
 /// [`rustledger_core::openpixie::beancount_posting_order`], by a name short

@@ -1,0 +1,31 @@
+2020-01-01 open Assets:Bank
+2020-01-01 open Assets:A
+2020-01-01 open Assets:B
+2020-01-01 open Assets:C
+2020-01-01 open Assets:D
+2020-01-01 open Assets:E
+2020-01-01 open Assets:F
+
+2024-01-03 * "per-unit part written, the total solved"
+  Assets:A   5 HOOL {1.2 # EUR}
+  Assets:Bank  -10 EUR
+
+2024-01-03 * "total part written, the per-unit solved"
+  Assets:B   5 HOOL {# 10 EUR}
+  Assets:Bank  -10 EUR
+
+2024-01-03 * "total part, a quotient"
+  Assets:C   3 HOOL {# 5 EUR}
+  Assets:Bank  -14.5 EUR
+
+2024-01-03 * "per-unit part, a quotient"
+  Assets:D   3 HOOL {1.25 # EUR}
+  Assets:Bank  -10.00 EUR
+
+2024-01-03 * "a new short lot, per-unit part written: does not balance"
+  Assets:E  -2 HOOL {3 # EUR}
+  Assets:Bank   8 EUR
+
+2024-01-03 * "a new short lot, total part written: does not balance"
+  Assets:F  -2 HOOL {# 3 EUR}
+  Assets:Bank   8 EUR
