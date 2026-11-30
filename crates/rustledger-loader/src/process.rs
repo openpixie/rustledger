@@ -1579,6 +1579,7 @@ fn run_booking(
             // three and leaves `txn` as the author wrote it if any of them
             // fails, which is what the `failed` partition below hands back to
             // the ledger.
+            rustledger_core::openpixie_continue!(crate::openpixie::categorisation_failure(&engine, txn, file_id, source_map, errors);); // openpixie (OPENPIXIE.md)
             let openpixie_written = rustledger_core::openpixie::written(txn); // openpixie (OPENPIXIE.md)
             match engine.book_interpolate_apply(txn) {
                 Ok(txn_gains) => {

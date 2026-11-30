@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 1
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Assets:Broker",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 3
+      },
+      "account": "Assets:Other",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "account": "Expenses:Food",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 6
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "lots in two cost currencies",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "2",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "10",
+            "currency": "EUR",
+            "date": "2024-01-02",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 7
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-20",
+            "currency": "EUR"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 9
+          }
+        },
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "2",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "12",
+            "currency": "USD",
+            "date": "2024-01-02",
+            "label": "lot"
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 8
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-24",
+            "currency": "USD"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 10
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-05",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 20
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "no position: an augmentation with two missing numbers",
+      "tags": [],
+      "links": [],
+      "postings": []
+    }
+  ],
+  "errors": [
+    {
+      "kind": "booking",
+      "filename": "main.beancount",
+      "lineno": 13,
+      "message": ""
+    },
+    {
+      "kind": "booking",
+      "filename": "main.beancount",
+      "lineno": 17,
+      "message": ""
+    },
+    {
+      "kind": "booking",
+      "filename": "main.beancount",
+      "lineno": 21,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

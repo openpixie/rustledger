@@ -1,0 +1,23 @@
+2020-01-01 open Assets:Bank
+2020-01-01 open Assets:Broker
+2020-01-01 open Assets:Other
+2020-01-01 open Expenses:Food
+
+2024-01-02 * "lots in two cost currencies"
+  Assets:Broker   2 HOOL {10 EUR}
+  Assets:Broker   2 HOOL {12 USD, "lot"}
+  Assets:Bank   -20 EUR
+  Assets:Bank   -24 USD
+
+2024-01-03 * "no lot to take the cost currency from"
+  Assets:Bank -1 HOOL {}
+  Expenses:Food
+
+2024-01-04 * "a label, lots in two cost currencies"
+  Assets:Broker -1 HOOL {"lot"}
+  Assets:Bank
+
+2024-01-05 * "no position: an augmentation with two missing numbers"
+  Assets:Other  -1 HOOL {}
+  Assets:Bank   10 EUR
+  Assets:Bank

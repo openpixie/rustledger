@@ -1,7 +1,11 @@
 //! openpixie fork only (`OPENPIXIE.md`): what `rledger dump` needs from the
-//! loader that upstream does not keep.
+//! loader that upstream does not keep, and [`ledger_json`], the document
+//! `rledger dump` writes, for a library caller.
 
 use crate::LedgerError;
+
+#[cfg(all(feature = "plugins", feature = "validation"))]
+pub mod ledger_json;
 
 /// Name the plugin of each error one plugin run added ([`LedgerError::plugin`]).
 ///
@@ -201,16 +205,20 @@ fn retain_parsed(
 }
 
 /// A compound cost with a part left out, `{1.1 # EUR}` or `{# 10 EUR}`, on
-/// units that are written and positive, made `{EUR}`: a cost to solve from
-/// the balance.
+/// units that are written and not zero, made `{EUR}`.
 ///
 /// The parser reads a left-out part as zero, so rledger weighs the cost
-/// as written. Beancount solves the part from the balance (`interpolate_group`,
-/// `COST_TOTAL` or `COST_PER`), and the per-unit cost it then books is the
-/// weight over the units, which is what rledger books for `{EUR}`. The
-/// written part is found in the posting's text. For negative units (a
-/// reduction) Beancount's solved cost is not the weight over the units, and
-/// the cost is left as written.
+/// as written. Beancount does not use the written part:
+///
+/// - on an augmentation it solves the cost from the balance
+///   (`interpolate_group`, `COST_TOTAL` or `COST_PER`), and the per-unit cost
+///   it then books is the weight over the units, which is what rledger books
+///   for `{EUR}`;
+/// - on a reduction it matches the lots as for `{EUR}`, whatever the written
+///   part (`{11 # EUR}` reduces a lot at 10 EUR), and books the matched lot's
+///   cost.
+///
+/// The written part is found in the posting's text.
 fn solve_compound_parts(txn: &mut rustledger_core::Transaction, source_map: &crate::SourceMap) {
     use rustledger_core::{CostNumber, IncompleteAmount};
     for posting in &mut txn.postings {
@@ -220,7 +228,7 @@ fn solve_compound_parts(txn: &mut rustledger_core::Transaction, source_map: &cra
         if !matches!(cost.number, Some(CostNumber::Compound { .. })) || cost.currency.is_none() {
             continue;
         }
-        if !matches!(&posting.value.units, Some(IncompleteAmount::Complete(a)) if a.number.is_sign_positive() && !a.number.is_zero())
+        if !matches!(&posting.value.units, Some(IncompleteAmount::Complete(a)) if !a.number.is_zero())
         {
             continue;
         }
@@ -334,6 +342,87 @@ pub const fn is_dropped(directive: &rustledger_core::Directive) -> bool {
     matches!(directive, rustledger_core::Directive::Transaction(t) if t.flag == DROPPED)
 }
 
+/// One booking error at `span` of the file `file_id`, unless validation
+/// reported this failure already at that line (an E3002 for two elided
+/// postings): one error for one cause, as in Beancount.
+fn push_booking_error(
+    errors: &mut Vec<LedgerError>,
+    code: &str,
+    message: String,
+    span: rustledger_core::Span,
+    file_id: u16,
+    source_map: &crate::SourceMap,
+) {
+    let mut err =
+        LedgerError::error(code, message).with_source_span((span.start, span.end), file_id);
+    if let Some(location) = source_map.locate(file_id, span.start) {
+        let reported = errors.iter().any(|e| {
+            (e.code == code || e.code == "E3002")
+                && e.location
+                    .as_ref()
+                    .is_some_and(|l| l.file == location.file && l.line == location.line)
+        });
+        if reported {
+            return;
+        }
+        err = err.with_location(location);
+    }
+    errors.push(err);
+}
+
+/// Leave out a transaction Beancount cannot categorise, before it is
+/// booked, in Beancount mode; `false` (book it) otherwise.
+///
+/// Beancount puts each posting in a currency group before it books
+/// ([`categorise`]). A posting whose group it cannot find is a
+/// categorisation error at the posting's line, and the transaction is left
+/// out, also when rledger could book it (`-1 HOOL {"lot"}` on an account with
+/// lots in two cost currencies). `place` is the transaction's file.
+pub fn categorisation_failure(
+    engine: &rustledger_booking::BookingEngine,
+    txn: &mut rustledger_core::Transaction,
+    file_id: u16,
+    source_map: &crate::SourceMap,
+    errors: &mut Vec<LedgerError>,
+) -> bool {
+    if !rustledger_core::openpixie::beancount_mode() || stated_groups(txn) {
+        return false;
+    }
+    let groups = categorise(engine, txn);
+    if !groups.contains(&Group::Unknown) {
+        return false;
+    }
+    for (i, group) in groups.iter().enumerate() {
+        if *group == Group::Unknown {
+            let message = format!("Failed to categorize posting {}", i + 1);
+            push_booking_error(
+                errors,
+                "BOOK",
+                message,
+                txn.postings[i].span,
+                file_id,
+                source_map,
+            );
+        }
+    }
+    let autos: Vec<usize> = (0..groups.len())
+        .filter(|&i| groups[i] == Group::Auto)
+        .collect();
+    if autos.len() > 1 {
+        let message = "You may not have more than one auto-posting per currency".to_string();
+        push_booking_error(
+            errors,
+            "BOOK",
+            message,
+            txn.postings[autos[1]].span,
+            file_id,
+            source_map,
+        );
+    }
+    txn.flag = DROPPED;
+    true
+}
+
 /// What Beancount does with a transaction booking refused, in Beancount
 /// mode; `false` (upstream's handling) otherwise or for another failure.
 ///
@@ -341,11 +430,15 @@ pub const fn is_dropped(directive: &rustledger_core::Directive) -> bool {
 /// (`booking_full._book`):
 ///
 /// - more than one auto-posting is a categorisation error: the transaction
-///   is left out, and the error is at the second auto-posting;
+///   is left out, and the error is at the second auto-posting (a posting
+///   with no group is left out before booking, [`categorisation_failure`]);
 /// - a reduction error (no lot, more than one lot, too few units) leaves out
 ///   the postings of that currency group, at the transaction's line;
 /// - more than one missing number in a group leaves out that group, at the
-///   first posting with a missing number.
+///   first posting with a missing number. A posting that would reduce an
+///   account with no position in its units against it is an augmentation to
+///   Beancount: its missing cost is a missing number (`-1 HOOL {}` and an
+///   auto-posting on an empty account).
 ///
 /// The other groups are booked: the transaction is booked again without the
 /// failed group and stays, with no postings when none is left. `code` is the
@@ -360,90 +453,68 @@ pub fn beancount_failure(
     source_map: &crate::SourceMap,
     errors: &mut Vec<crate::LedgerError>,
 ) -> bool {
-    use rustledger_core::{Currency, IncompleteAmount, Posting};
+    use rustledger_core::IncompleteAmount;
     if !rustledger_core::openpixie::beancount_mode() {
         return false;
     }
     let (txn_span, file_id) = place;
     let push = |errors: &mut Vec<crate::LedgerError>, span: rustledger_core::Span| {
-        let mut err = crate::LedgerError::error(code, error.diagnostic_message(txn))
-            .with_source_span((span.start, span.end), file_id);
-        if let Some(location) = source_map.locate(file_id, span.start) {
-            // Validation may have reported this failure already (an E3002 for
-            // two elided postings): one error for one cause, as in Beancount.
-            let reported = errors.iter().any(|e| {
-                (e.code == code || e.code == "E3002")
-                    && e.location
-                        .as_ref()
-                        .is_some_and(|l| l.file == location.file && l.line == location.line)
-            });
-            if reported {
-                return;
-            }
-            err = err.with_location(location);
-        }
-        errors.push(err);
+        let message = error.diagnostic_message(txn);
+        push_booking_error(errors, code, message, span, file_id, source_map);
     };
-    let autos: Vec<usize> = (0..txn.postings.len())
-        .filter(|&i| txn.postings[i].value.units.is_none() && txn.postings[i].value.price.is_none())
+    let groups = categorise(engine, txn);
+    let autos: Vec<usize> = (0..groups.len())
+        .filter(|&i| groups[i] == Group::Auto)
         .collect();
     if autos.len() > 1 {
         push(errors, txn.postings[autos[1]].span);
         txn.flag = DROPPED;
         return true;
     }
-    let reduction = matches!(code, "E4001" | "E4002" | "E4003");
-    if !reduction && code != "E3002" {
-        return false;
-    }
-    let Some(span) = error.posting_span(txn) else {
-        return false;
-    };
-    let Some(failed) = txn.postings.iter().position(|p| p.span == span) else {
-        return false;
-    };
-    // The group of a posting: its cost, price or units currency, or for a
-    // cost with no currency (`{}`), the cost currency of the lots it reduces.
-    let group_of = |posting: &Posting| -> Option<Currency> {
-        let written = |a: Option<&IncompleteAmount>| match a? {
-            IncompleteAmount::Complete(a) => Some(a.currency.clone()),
-            IncompleteAmount::CurrencyOnly(c) => Some(c.clone()),
-            IncompleteAmount::NumberOnly(_) => None,
+    // The group that failed, whether it failed in a reduction, and the
+    // place of the failure as rledger names it.
+    let (group, reduction, span) = if let rustledger_booking::BookingError::Interpolation(
+        rustledger_booking::InterpolationError::MultipleMissing { currency, .. },
+    ) = error
+    {
+        (currency.clone(), false, txn_span)
+    } else {
+        if !matches!(code, "E4001" | "E4002" | "E4003" | "E3002") {
+            return false;
+        }
+        let Some(span) = error.posting_span(txn) else {
+            return false;
         };
-        if let Some(cost) = posting.cost.as_deref() {
-            return cost.currency.clone().or_else(|| {
-                let lots = engine.inventory(&posting.account)?;
-                let mut currencies = lots
-                    .positions()
-                    .filter_map(|p| p.cost.as_ref().map(|c| c.currency.clone()));
-                let first = currencies.next()?;
-                currencies.all(|c| c == first).then_some(first)
-            });
-        }
-        if let Some(price) = posting.price.as_deref() {
-            return written(price.amount.as_ref());
-        }
-        written(posting.units.as_ref())
+        let Some(failed) = txn.postings.iter().position(|p| p.span == span) else {
+            return false;
+        };
+        let Group::Known(group) = &groups[failed] else {
+            return false;
+        };
+        let reduction = matches!(code, "E4001" | "E4002" | "E4003")
+            && reduces(engine, &txn.postings[failed].value);
+        (group.clone(), reduction, span)
     };
-    let Some(group) = group_of(&txn.postings[failed].value) else {
-        return false;
-    };
-    let in_group: Vec<bool> = txn
-        .postings
+    let in_group: Vec<bool> = groups
         .iter()
-        .map(|p| group_of(&p.value).as_ref() == Some(&group))
+        .map(|g| matches!(g, Group::Known(c) if *c == group))
         .collect();
+    let missing_number = |posting: &rustledger_core::Posting| {
+        !matches!(posting.units, Some(IncompleteAmount::Complete(_)))
+            || posting
+                .cost
+                .as_deref()
+                .is_some_and(|c| c.number.is_none() && !reduces(engine, posting))
+            || posting
+                .price
+                .as_deref()
+                .is_some_and(|p| !matches!(p.amount, Some(IncompleteAmount::Complete(_))))
+    };
     let error_span = if reduction {
         txn_span
     } else {
         (0..txn.postings.len())
-            .find(|&i| {
-                in_group[i]
-                    && !matches!(
-                        txn.postings[i].value.units,
-                        Some(IncompleteAmount::Complete(_))
-                    )
-            })
+            .find(|&i| in_group[i] && missing_number(&txn.postings[i].value))
             .map_or(span, |i| txn.postings[i].span)
     };
     push(errors, error_span);
@@ -465,6 +536,159 @@ pub fn beancount_failure(
         txn.postings.clear();
     }
     true
+}
+
+/// Whether `posting` reduces its account as Beancount decides it
+/// (`Inventory.is_reduced_by`): the account holds a position in the units'
+/// currency with the other sign.
+fn reduces(engine: &rustledger_booking::BookingEngine, posting: &rustledger_core::Posting) -> bool {
+    let Some(rustledger_core::IncompleteAmount::Complete(units)) = &posting.units else {
+        return false;
+    };
+    engine.inventory(&posting.account).is_some_and(|inventory| {
+        inventory.positions().any(|p| {
+            p.units.currency == units.currency
+                && !p.units.number.is_zero()
+                && p.units.number.is_sign_negative() != units.number.is_sign_negative()
+        })
+    })
+}
+
+/// The currency group Beancount puts a posting in ([`categorise`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Group {
+    /// An auto-posting (no units, no price): in every group.
+    Auto,
+    /// The group of this currency.
+    Known(rustledger_core::Currency),
+    /// No group: a categorisation error.
+    Unknown,
+}
+
+/// Whether every posting of `txn` states its group or is an auto-posting:
+/// [`categorise`] has nothing to find.
+fn stated_groups(txn: &rustledger_core::Transaction) -> bool {
+    use rustledger_core::IncompleteAmount;
+    txn.postings.iter().all(|p| {
+        let p = &p.value;
+        let stated = |a: Option<&IncompleteAmount>| {
+            matches!(
+                a,
+                Some(IncompleteAmount::Complete(_) | IncompleteAmount::CurrencyOnly(_))
+            )
+        };
+        match (p.cost.as_deref(), p.price.as_deref()) {
+            (Some(cost), _) if cost.currency.is_some() => true,
+            (Some(_), Some(price)) => stated(price.amount.as_ref()),
+            (Some(_), None) => false,
+            (None, Some(price)) => stated(price.amount.as_ref()),
+            (None, None) => p.units.is_none() || stated(p.units.as_ref()),
+        }
+    })
+}
+
+/// The currency group of each posting of `txn`, as Beancount finds it
+/// before booking (`booking_full.categorize_by_currency`), against the
+/// inventories before `txn`.
+///
+/// A posting's group is its cost currency, else its price currency, else,
+/// with neither a cost nor a price, its units currency. A posting that does
+/// not state it (`-1 HOOL {}`) is in the one group of the transaction when it
+/// is the only such posting and the other postings have one group. Else its
+/// missing currencies come from the account's inventory when that holds one
+/// units currency or one cost currency; a posting still without a group is
+/// [`Group::Unknown`].
+fn categorise(
+    engine: &rustledger_booking::BookingEngine,
+    txn: &rustledger_core::Transaction,
+) -> Vec<Group> {
+    use rustledger_core::{Currency, IncompleteAmount};
+    /// A currency as Beancount holds it: absent (`None`), `MISSING`, or a
+    /// currency.
+    #[derive(Clone, PartialEq)]
+    enum Slot {
+        Absent,
+        Missing,
+        Known(Currency),
+    }
+    let written = |amount: Option<&IncompleteAmount>| match amount {
+        Some(IncompleteAmount::Complete(a)) => Slot::Known(a.currency.clone()),
+        Some(IncompleteAmount::CurrencyOnly(c)) => Slot::Known(c.clone()),
+        None | Some(IncompleteAmount::NumberOnly(_)) => Slot::Missing,
+    };
+    let bucket = |cost: &Slot, price: &Slot, units: &Slot| match (cost, price, units) {
+        (Slot::Known(c), _, _) | (_, Slot::Known(c), _) => Some(c.clone()),
+        (Slot::Absent, Slot::Absent, Slot::Known(c)) => Some(c.clone()),
+        _ => None,
+    };
+    let mut groups = vec![Group::Auto; txn.postings.len()];
+    let mut known: Vec<Currency> = Vec::new();
+    let mut unknown: Vec<(usize, Slot, Slot, Slot)> = Vec::new();
+    for (i, posting) in txn.postings.iter().enumerate() {
+        let posting = &posting.value;
+        let units = written(posting.units.as_ref());
+        let mut cost = posting.cost.as_deref().map_or(Slot::Absent, |c| {
+            c.currency.clone().map_or(Slot::Missing, Slot::Known)
+        });
+        let mut price = posting
+            .price
+            .as_deref()
+            .map_or(Slot::Absent, |p| written(p.amount.as_ref()));
+        if cost == Slot::Missing && matches!(price, Slot::Known(_)) {
+            cost = price.clone();
+        }
+        if price == Slot::Missing && matches!(cost, Slot::Known(_)) {
+            price = cost.clone();
+        }
+        if posting.units.is_none() && price == Slot::Absent {
+            continue;
+        }
+        match bucket(&cost, &price, &units) {
+            Some(currency) => {
+                if !known.contains(&currency) {
+                    known.push(currency.clone());
+                }
+                groups[i] = Group::Known(currency);
+            }
+            None => unknown.push((i, units, cost, price)),
+        }
+    }
+    if unknown.len() == 1 && known.len() == 1 {
+        groups[unknown[0].0] = Group::Known(known[0].clone());
+        return groups;
+    }
+    let one = |mut currencies: Vec<Currency>| {
+        currencies.sort();
+        currencies.dedup();
+        (currencies.len() == 1).then(|| Slot::Known(currencies.remove(0)))
+    };
+    for (i, mut units, mut cost, mut price) in unknown {
+        let inventory = engine.inventory(&txn.postings[i].value.account);
+        let positions = || {
+            inventory
+                .into_iter()
+                .flat_map(rustledger_core::Inventory::positions)
+        };
+        if units == Slot::Missing
+            && let Some(found) = one(positions().map(|p| p.units.currency.clone()).collect())
+        {
+            units = found;
+        }
+        if (cost == Slot::Missing || price == Slot::Missing)
+            && let Some(found) = one(positions()
+                .filter_map(|p| p.cost.as_ref().map(|c| c.currency.clone()))
+                .collect())
+        {
+            if price == Slot::Missing {
+                price = found.clone();
+            }
+            if cost == Slot::Missing {
+                cost = found;
+            }
+        }
+        groups[i] = bucket(&cost, &price, &units).map_or(Group::Unknown, Group::Known);
+    }
+    groups
 }
 
 /// [`rustledger_core::openpixie::beancount_posting_order`], by a name short
