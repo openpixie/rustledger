@@ -66,6 +66,7 @@ rledger check -f json ledger.beancount | jq -r '.diagnostics[] | "\(.file):\(.li
 rledger check --show-summary ledger.beancount
 rledger check --exclude-rules E2001 ledger.beancount
 rledger check --native-plugin auto_accounts ledger.beancount
+rledger dump ledger.beancount  # the loaded ledger as bookkeeper's ledger JSON // openpixie (OPENPIXIE.md)
 ```
 
 ## query

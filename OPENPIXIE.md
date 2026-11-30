@@ -23,7 +23,7 @@ A fork of [rustledger/rustledger](https://github.com/rustledger/rustledger) that
 | `crates/rustledger-core/src/lib.rs`, `decimal.rs` | The module; Beancount's sum in `add_python_scale` and `checked_add_python_scale`. |
 | `crates/rustledger-booking/src/lib.rs`, `interpolate.rs`, `book.rs` | Beancount's weights, residual sums and quotients; no date on a lot whose units were interpolated. |
 | `crates/rustledger-loader/src/lib.rs`, `process.rs` | The module; `LedgerError::plugin`; the hooks of the load order, posting order, error plugin and metadata order. |
-| `crates/rustledger/src/cmd/mod.rs`, `src/bin/rledger.rs` | The `dump` subcommand. |
+| `crates/rustledger/src/cmd/mod.rs`, `src/bin/rledger.rs`, `skills/rledger/references/commands.md` | The `dump` subcommand, and its line in the skill (`skill_drift_test`). |
 | `scripts/openpixie-dump-parity.py` | New: `rledger dump` against `bk ledger dump` on bookkeeper's fixture ledgers. |
 | `OPENPIXIE.md` | This file. |
 
