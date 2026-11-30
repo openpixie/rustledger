@@ -14,7 +14,7 @@
 // `format` (source / file / entry / entries). All exports are implemented in
 // `crates/rustledger-ffi-component`.
 
-package rustledger:ledger@3.11.0;
+package rustledger:ledger@3.12.0;
 
 /// Shared data types, translated 1:1 from `types/output.rs`.
 interface types {
@@ -528,6 +528,20 @@ interface ledger {
   /// `Padding` transactions in the returned entries (see `load`); default
   /// `false` keeps the source-faithful stream (#1628).
   load-file: func(path: string, allow-unrestricted-includes: bool, plugins: list<string>, expand-pads: bool) -> load-result;
+
+  /// `load-file`, with the result as one JSON string.
+  ///
+  /// Same parameters, same load. The string holds the load result in the
+  /// JSON-RPC shape: records as objects with `snake_case` keys in field
+  /// order, variants tagged by `"type"`, `list<tuple<string, V>>` as an
+  /// object, `meta.user` flattened into `meta`, metadata values bare
+  /// (`crates/rustledger-ffi-component/src/json.rs` lists every rule).
+  ///
+  /// For hosts where lifting a typed `load-result` is the cost of the load:
+  /// `wasmtime-py` builds one Python object per value, about 900,000 for a
+  /// 21,000-entry ledger, and spends tens of seconds doing it. One string is
+  /// one value to lift; the host's JSON parser does the rest (3.12.0).
+  load-file-json: func(path: string, allow-unrestricted-includes: bool, plugins: list<string>, expand-pads: bool) -> string;
 
   /// Validate source text (parse + semantic checks).
   validate: func(source: string) -> validate-result;

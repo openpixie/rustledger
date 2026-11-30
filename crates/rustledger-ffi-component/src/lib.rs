@@ -35,6 +35,7 @@ wit_bindgen::generate!({
 });
 
 mod convert;
+mod json;
 
 use exports::rustledger::ledger::builder::{Directive, Guest as BuilderGuest, InputDirective};
 use exports::rustledger::ledger::format::Guest as FormatGuest;
@@ -45,7 +46,9 @@ use exports::rustledger::ledger::ledger::{
 };
 use exports::rustledger::ledger::util::{Guest as UtilGuest, TypesInfo};
 
-/// The Component-Model api-version this build implements. 3.11 adds
+/// The Component-Model api-version this build implements. 3.12 adds
+/// `load-file-json` (the `load-file` result as one JSON string, for hosts
+/// where lifting the typed result dominates the load); 3.11 adds
 /// `session.account-type` (the account-type root honoring THIS ledger's
 /// `name_*` renames — the free `util.get-account-type` hardcodes the
 /// English roots and so disagrees with every report surface on a renamed
@@ -67,7 +70,7 @@ use exports::rustledger::ledger::util::{Guest as UtilGuest, TypesInfo};
 /// encrypted (`.gpg`/`.asc`) ledgers can be decrypted by the host (#1667);
 /// 3.1 added the `diff` field on `balance-dir` (#1663); 3.0 was the breaking
 /// `expand-pads` parameter on `load`/`load-file` (#1628).
-const API_VERSION: &str = "3.11";
+const API_VERSION: &str = "3.12";
 
 struct Component;
 
@@ -87,6 +90,19 @@ impl LedgerGuest for Component {
         expand_pads: bool,
     ) -> LoadResult {
         convert::load_file(&path, allow_unrestricted_includes, &plugins, expand_pads)
+    }
+    fn load_file_json(
+        path: String,
+        allow_unrestricted_includes: bool,
+        plugins: Vec<String>,
+        expand_pads: bool,
+    ) -> String {
+        json::load_result(&convert::load_file(
+            &path,
+            allow_unrestricted_includes,
+            &plugins,
+            expand_pads,
+        ))
     }
     fn validate(source: String) -> ValidateResult {
         convert::validate(&source)
