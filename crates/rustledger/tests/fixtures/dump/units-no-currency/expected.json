@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 1
+      },
+      "account": "Assets:Broker",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    }
+  ],
+  "errors": [
+    {
+      "kind": "booking",
+      "filename": "main.beancount",
+      "lineno": 4,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "STRICT",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

@@ -1,0 +1,11 @@
+option "booking_method" "AVERAGE"
+2020-01-01 open Assets:Broker
+2020-01-01 open Assets:Bank
+2020-01-01 open Income:Gains
+2024-01-02 * "buy"
+  Assets:Broker 5 HOOL {10 USD}
+  Assets:Bank -50 USD
+2024-01-03 * "sell"
+  Assets:Broker -2 HOOL {}
+  Assets:Bank 30 USD
+  Income:Gains

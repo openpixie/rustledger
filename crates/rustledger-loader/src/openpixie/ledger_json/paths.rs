@@ -10,6 +10,9 @@ pub struct Paths {
     /// The prefixes a path under the directory starts with: the absolute
     /// path and the resolved one, longest first.
     bases: Vec<String>,
+    /// For a ledger in memory, the directory as the file system names it,
+    /// relative (`VirtualFileSystem` drops the leading `/`).
+    in_memory: Option<String>,
 }
 
 impl Paths {
@@ -23,12 +26,37 @@ impl Paths {
         let mut bases = vec![text(&dir), text(&real)];
         bases.sort_by_key(|b| std::cmp::Reverse(b.len()));
         bases.dedup();
-        Self { real, bases }
+        Self {
+            real,
+            bases,
+            in_memory: None,
+        }
+    }
+
+    /// The paths of a ledger in memory whose root file the file system
+    /// names `root`: a path under its directory, relative or not, made
+    /// relative to it.
+    pub fn in_memory(root: &Path) -> Self {
+        let dir = root.parent().map(text).unwrap_or_default();
+        let mut paths = Self::new(root);
+        paths.in_memory = Some(dir);
+        paths
     }
 
     /// `name` relative to the ledger directory; a name that is not an
     /// absolute path as it is.
     pub fn relative(&self, name: &str) -> String {
+        if let Some(dir) = &self.in_memory {
+            let rest = if dir.is_empty() {
+                Some(name)
+            } else {
+                name.strip_prefix(dir.as_str())
+                    .and_then(|rest| rest.strip_prefix(std::path::MAIN_SEPARATOR))
+            };
+            if let Some(rest) = rest {
+                return slashes(rest);
+            }
+        }
         if !Path::new(name).is_absolute() {
             return name.to_string();
         }

@@ -60,8 +60,8 @@ pub fn run(args: &Args) -> Result<ExitCode> {
                 return Err(e).with_context(|| format!("loading {}", args.file.display()));
             }
         };
-    for warning in &doc.warnings {
-        eprintln!("{warning}");
+    for tie in &doc.warnings {
+        eprintln!("{tie}");
     }
     let text = ledger_json::to_string(&doc);
     let mut stdout = std::io::stdout().lock();

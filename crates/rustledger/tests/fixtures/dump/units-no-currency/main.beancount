@@ -1,0 +1,5 @@
+2020-01-01 open Assets:Broker
+2020-01-01 open Assets:Bank
+2024-01-03 * "buy"
+  Assets:Broker 2 {10 USD}
+  Assets:Bank -20 USD

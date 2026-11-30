@@ -8,8 +8,40 @@
 //! typed values ([`LedgerJson`]); [`to_string`] writes the document, the
 //! bytes `rledger dump` prints. `rledger dump` is these two calls.
 //!
-//! [`load`] loads in Beancount mode (`LoadOptions::beancount_mode`) and adds
-//! what the loader alone does not keep:
+//! # Dependency
+//!
+//! The module needs the loader's features `plugins` and `validation`, both
+//! in `full` (a default feature). A caller names only `rustledger-loader`:
+//! this module re-exports every type its values hold ([`Amount`],
+//! [`Currency`], [`Decimal`], [`NaiveDate`], [`BookingMethod`]).
+//!
+//! ```toml
+//! [dependencies]
+//! rustledger-loader = { git = "https://github.com/openpixie/rustledger", rev = "<commit>", default-features = false, features = ["full"] }
+//! ```
+//!
+//! ```no_run
+//! use rustledger_loader::openpixie::ledger_json;
+//!
+//! let options = ledger_json::LoadOptions::default();
+//! let doc = ledger_json::load(std::path::Path::new("main.beancount"), &options)?;
+//! for entry in &doc.entries {
+//!     if entry.is_padding() {
+//!         continue;
+//!     }
+//! }
+//! let text = ledger_json::to_string(&doc); // the bytes `rledger dump` prints
+//! # Ok::<(), ledger_json::Failure>(())
+//! ```
+//!
+//! # What the load changes
+//!
+//! [`load`] loads in Beancount mode (`LoadOptions::beancount_mode`, set
+//! whatever its value), in which the engine computes as Beancount does
+//! (`OPENPIXIE.md`, "`rledger dump`"): Beancount's load order and sort key,
+//! the root file's plugins only, hidden files out of include globs, Python
+//! `decimal` arithmetic at precision 28, Beancount's posting order and
+//! booking failures. It adds what the loader alone does not keep:
 //!
 //! - one error per parse error, at its file and line (the loader folds the
 //!   parse errors of a file into one), and the directives that failed to
@@ -17,13 +49,14 @@
 //! - the option diagnostics, a deprecated option as an error;
 //! - Beancount's failing pad step on a `custom` entry with no values;
 //! - the padding transactions, `diff_amount`, the kind of each error, the
-//!   Python module of each ported plugin, the ties between files;
+//!   Python module of each ported plugin, the ties between files ([`Tie`]);
 //! - the refusal of a ledger that sets a tolerance option to a value other
 //!   than Beancount's default ([`Failure::OutsideFormat`]).
 //!
 //! The mode is a per-thread flag held for the time of the call
 //! (`rustledger_core::openpixie::scope`): two calls on two threads, or a call
-//! beside a load without the mode, do not affect each other.
+//! beside a load without the mode, do not affect each other. There is no
+//! process-wide state.
 
 mod build;
 pub mod json;
@@ -32,9 +65,10 @@ mod write;
 
 use std::path::{Path, PathBuf};
 
-use rustledger_core::{Amount, Decimal, NaiveDate};
+pub use crate::{FileSystem, Ledger, LoadOptions, ProcessError, VirtualFileSystem};
+pub use rustledger_core::{Amount, BookingMethod, Currency, Decimal, NaiveDate};
 
-use crate::{ErrorSeverity, Ledger, LedgerError, LoadOptions, ProcessError};
+use crate::{ErrorSeverity, LedgerError};
 
 pub use build::document;
 
@@ -53,8 +87,38 @@ pub struct LedgerJson {
     pub options: Options,
     /// Every file the load parsed, as a path, sorted.
     pub includes: Vec<String>,
-    /// One line per warning ("Ties between files"); not in the document.
-    pub warnings: Vec<String>,
+    /// The ties between files ("Ties between files"); not in the document.
+    /// `rledger dump` prints each one's [`Display`](std::fmt::Display) on
+    /// stderr.
+    pub warnings: Vec<Tie>,
+}
+
+/// Entries in different files with one Beancount sort key, a transaction or
+/// a pad among them: Beancount books them in the order it read the files,
+/// the document in the order of the file names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tie {
+    /// The entries' date.
+    pub date: NaiveDate,
+    /// The entries' types (one type rank), sorted.
+    pub types: Vec<&'static str>,
+    /// The entries' line.
+    pub line: usize,
+    /// The files, as paths, sorted.
+    pub files: Vec<String>,
+}
+
+impl std::fmt::Display for Tie {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "warning: {} line {}: entries in {} have one sort key; the dump books them in \
+             this file order, Beancount in the order it read the files",
+            self.date,
+            self.line,
+            self.files.join(", ")
+        )
+    }
 }
 
 /// An entry: its date, metadata and the keys of its type.
@@ -66,6 +130,10 @@ pub struct Entry {
     pub meta: Meta,
     /// `type` and the keys after `meta`.
     pub body: Body,
+    /// The index of the directive this entry was made from in the
+    /// `directives` of the [`Ledger`] [`load_with_ledger`] returns; `None`
+    /// for a padding transaction, which has no directive there.
+    pub directive: Option<usize>,
 }
 
 impl Entry {
@@ -73,6 +141,13 @@ impl Entry {
     #[must_use]
     pub const fn type_name(&self) -> &'static str {
         self.body.type_name()
+    }
+
+    /// Whether the entry is a padding transaction the load inserted for a
+    /// `pad` ("Padding"), not a transaction of the ledger, whatever its flag.
+    #[must_use]
+    pub const fn is_padding(&self) -> bool {
+        matches!(&self.body, Body::Transaction(t) if t.padding)
     }
 }
 
@@ -139,7 +214,7 @@ pub struct Posting {
     /// `price`, per unit, also for `@@`.
     pub price: Option<PartialAmount>,
     /// `flag`.
-    pub flag: Option<String>,
+    pub flag: Option<char>,
     /// `meta`.
     pub meta: Meta,
 }
@@ -147,8 +222,11 @@ pub struct Posting {
 /// A transaction, also a padding transaction (flag `P`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transaction {
-    /// `flag`.
-    pub flag: String,
+    /// `flag`: one character. Not an enum: Beancount takes any of
+    /// `*!&#?%PSTCURM`, and `P` is also a flag a ledger can write.
+    pub flag: char,
+    /// Whether the load inserted this transaction for a `pad` (flag `P`).
+    pub padding: bool,
     /// `payee`.
     pub payee: Option<String>,
     /// `narration`.
@@ -186,7 +264,7 @@ pub enum Body {
     Open {
         account: String,
         currencies: Vec<String>,
-        booking: Option<String>,
+        booking: Option<BookingMethod>,
     },
     Close {
         account: String,
@@ -312,7 +390,7 @@ pub struct Options {
     pub name_expenses: String,
     pub documents: Vec<String>,
     pub render_commas: bool,
-    pub booking_method: String,
+    pub booking_method: BookingMethod,
     pub account_current_conversions: String,
     pub conversion_currency: String,
 }
@@ -380,6 +458,43 @@ pub fn load_with_ledger(
     if !file.is_file() {
         return Err(Failure::NotFound(file.to_path_buf()));
     }
+    load_from(
+        crate::Loader::new(),
+        file,
+        options,
+        &paths::Paths::new(file),
+    )
+}
+
+/// [`load_with_ledger`], every file read through `fs`: a
+/// [`VirtualFileSystem`] loads a ledger held in memory.
+///
+/// # Errors
+///
+/// As [`load`]; [`Failure::NotFound`] when `fs` has no `file`.
+pub fn load_with_fs(
+    file: &Path,
+    options: &LoadOptions,
+    fs: Box<dyn FileSystem>,
+) -> Result<(LedgerJson, Ledger), Failure> {
+    if !fs.exists(file) {
+        return Err(Failure::NotFound(file.to_path_buf()));
+    }
+    let paths = paths::Paths::in_memory(&fs.normalize(file));
+    load_from(
+        crate::Loader::new().with_filesystem(fs),
+        file,
+        options,
+        &paths,
+    )
+}
+
+fn load_from(
+    mut loader: crate::Loader,
+    file: &Path,
+    options: &LoadOptions,
+    paths: &paths::Paths,
+) -> Result<(LedgerJson, Ledger), Failure> {
     let options = LoadOptions {
         beancount_mode: true,
         ..options.clone()
@@ -389,7 +504,6 @@ pub fn load_with_ledger(
     // `crate::load` in two steps, as `rledger check` loads: the loader folds
     // the parse errors of a file into one error with no place, and the format
     // has one error per parse error, at its line.
-    let mut loader = crate::Loader::new();
     if options.path_security {
         loader = loader.with_path_security(true);
     }
@@ -448,7 +562,7 @@ pub fn load_with_ledger(
     if !changed.is_empty() {
         return Err(Failure::OutsideFormat(changed));
     }
-    let doc = document(&ledger, file, !pads_fail);
+    let doc = build::document_in(&ledger, paths, !pads_fail);
     Ok((doc, ledger))
 }
 

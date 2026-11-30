@@ -555,3 +555,88 @@ fn loads_on_two_threads_with_different_options_do_not_affect_each_other() {
     // The calling thread is not left in Beancount mode.
     assert!(!rustledger_core::openpixie::beancount_mode());
 }
+
+#[test]
+fn an_entry_says_whether_it_is_padding_and_names_its_directive() {
+    use rustledger_loader::openpixie::ledger_json::{self, Body};
+    let (doc, ledger) = ledger_json::load_with_ledger(
+        &root("padding-negative-zero"),
+        &ledger_json::LoadOptions::default(),
+    )
+    .expect("load");
+    assert!(doc.entries.iter().any(ledger_json::Entry::is_padding));
+    for entry in &doc.entries {
+        match entry.directive {
+            None => assert!(entry.is_padding()),
+            Some(index) => {
+                let directive = &ledger.directives[index].value;
+                assert_eq!(directive.type_name(), entry.type_name());
+                assert_eq!(directive.date(), entry.date);
+            }
+        }
+        if let Body::Transaction(t) = &entry.body {
+            assert_eq!(t.padding, entry.is_padding());
+            assert_eq!(t.padding, t.flag == 'P' && entry.directive.is_none());
+        }
+    }
+}
+
+#[test]
+fn a_tie_is_typed_and_prints_the_warning_text() {
+    use rustledger_loader::openpixie::ledger_json;
+    let doc = ledger_json::load(
+        &root("cross-file-tie"),
+        &ledger_json::LoadOptions::default(),
+    )
+    .expect("load");
+    let [tie] = doc.warnings.as_slice() else {
+        panic!("{:?}", doc.warnings);
+    };
+    assert_eq!(tie.files, ["a.beancount", "main.beancount"]);
+    assert_eq!(tie.line, 4);
+    assert!(tie.types.contains(&"transaction"));
+    assert_eq!(
+        tie.to_string(),
+        "warning: 2024-01-02 line 4: entries in a.beancount, main.beancount have one sort \
+         key; the dump books them in this file order, Beancount in the order it read the files"
+    );
+}
+
+#[test]
+fn a_ledger_in_memory_gives_the_document_of_the_same_files_on_disk() {
+    use rustledger_loader::openpixie::ledger_json;
+    // Ledgers without a `document` entry: whether its file exists is a
+    // question for the disk.
+    for name in [
+        "cross-file-tie",
+        "numbers",
+        "compound-augmentation",
+        "padding-negative-zero",
+    ] {
+        let dir = fixtures().join(name);
+        let mut fs = ledger_json::VirtualFileSystem::new();
+        for entry in std::fs::read_dir(&dir).expect("dir").flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "beancount") {
+                fs.add_file(&path, std::fs::read_to_string(&path).expect("read"));
+            }
+        }
+        let (doc, _) = ledger_json::load_with_fs(
+            &dir.join("main.beancount"),
+            &ledger_json::LoadOptions::default(),
+            Box::new(fs),
+        )
+        .expect("load");
+        let on_disk = library_document(&dir.join("main.beancount"));
+        let in_memory = ledger_json::to_string(&doc);
+        let first = in_memory
+            .lines()
+            .zip(on_disk.lines())
+            .position(|(a, b)| a != b);
+        assert!(
+            in_memory == on_disk,
+            "{name}: line {first:?}: {:?}",
+            first.map(|n| (in_memory.lines().nth(n), on_disk.lines().nth(n)))
+        );
+    }
+}

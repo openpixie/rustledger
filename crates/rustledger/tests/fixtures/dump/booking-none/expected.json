@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 2
+      },
+      "account": "Assets:Broker",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 3
+      },
+      "account": "Assets:Bank",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "open",
+      "date": "2020-01-01",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 4
+      },
+      "account": "Income:Gains",
+      "currencies": [],
+      "booking": null
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-02",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 5
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "buy",
+      "tags": [],
+      "links": [],
+      "postings": [
+        {
+          "account": "Assets:Broker",
+          "units": {
+            "number": "5",
+            "currency": "HOOL"
+          },
+          "cost": {
+            "number": "10",
+            "currency": "USD",
+            "date": "2024-01-02",
+            "label": null
+          },
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 6
+          }
+        },
+        {
+          "account": "Assets:Bank",
+          "units": {
+            "number": "-50",
+            "currency": "USD"
+          },
+          "cost": null,
+          "price": null,
+          "flag": null,
+          "meta": {
+            "filename": "main.beancount",
+            "lineno": 7
+          }
+        }
+      ]
+    },
+    {
+      "type": "transaction",
+      "date": "2024-01-03",
+      "meta": {
+        "filename": "main.beancount",
+        "lineno": 8
+      },
+      "flag": "*",
+      "payee": null,
+      "narration": "sell",
+      "tags": [],
+      "links": [],
+      "postings": []
+    }
+  ],
+  "errors": [
+    {
+      "kind": "booking",
+      "filename": "main.beancount",
+      "lineno": 9,
+      "message": ""
+    }
+  ],
+  "options": {
+    "title": "Beancount",
+    "operating_currency": [],
+    "display_precision": {},
+    "name_assets": "Assets",
+    "name_liabilities": "Liabilities",
+    "name_equity": "Equity",
+    "name_income": "Income",
+    "name_expenses": "Expenses",
+    "documents": [],
+    "render_commas": false,
+    "booking_method": "NONE",
+    "account_current_conversions": "Conversions:Current",
+    "conversion_currency": "NOTHING"
+  },
+  "includes": [
+    "main.beancount"
+  ]
+}

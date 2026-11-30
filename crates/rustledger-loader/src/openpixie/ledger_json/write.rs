@@ -112,7 +112,7 @@ fn posting(posting: &Posting) -> Json {
         .with("units", partial(posting.units.as_ref()))
         .with("cost", cost(posting.cost.as_ref()))
         .with("price", partial(posting.price.as_ref()))
-        .with("flag", Json::opt_str(posting.flag.as_deref()))
+        .with("flag", Json::opt_str(posting.flag.map(String::from)))
         .with("meta", meta(&posting.meta))
         .build()
 }
@@ -129,7 +129,7 @@ pub fn entry(entry: &Entry) -> Json {
     out.put("meta", meta(&entry.meta));
     match &entry.body {
         Body::Transaction(t) => {
-            out.put("flag", Json::str(&t.flag));
+            out.put("flag", Json::Str(t.flag.to_string()));
             out.put("payee", Json::opt_str(t.payee.as_deref()));
             out.put("narration", Json::str(&t.narration));
             out.put("tags", strings(&t.tags));
@@ -146,7 +146,7 @@ pub fn entry(entry: &Entry) -> Json {
         } => {
             out.put("account", Json::str(account));
             out.put("currencies", strings(currencies));
-            out.put("booking", Json::opt_str(booking.as_deref()));
+            out.put("booking", Json::opt_str(booking.map(|b| b.to_string())));
         }
         Body::Close { account } => {
             out.put("account", Json::str(account));
@@ -257,7 +257,10 @@ fn options(options: &Options) -> Json {
         .with("name_expenses", Json::str(&options.name_expenses))
         .with("documents", strings(&options.documents))
         .with("render_commas", Json::Bool(options.render_commas))
-        .with("booking_method", Json::str(&options.booking_method))
+        .with(
+            "booking_method",
+            Json::Str(options.booking_method.to_string()),
+        )
         .with(
             "account_current_conversions",
             Json::str(&options.account_current_conversions),

@@ -13,7 +13,7 @@ use rustledger_parser::Spanned;
 use super::paths::Paths;
 use super::{
     Body, Cost, CustomValue, Entry, Error, ErrorKind, LedgerJson, Meta, MetaValue, Options,
-    PartialAmount, Posting, Transaction,
+    PartialAmount, Posting, Tie, Transaction,
 };
 use crate::{ErrorSeverity, Ledger, LedgerError, SourceMap};
 
@@ -30,9 +30,13 @@ const PORTED_PLUGINS: &[(&str, &str)] = &[
 /// transactions are made (not when Beancount's pad step failed).
 #[must_use]
 pub fn document(ledger: &Ledger, root: &Path, padding: bool) -> LedgerJson {
-    let paths = Paths::new(root);
+    document_in(ledger, &Paths::new(root), padding)
+}
+
+/// [`document`], with the paths made relative by `paths`.
+pub(super) fn document_in(ledger: &Ledger, paths: &Paths, padding: bool) -> LedgerJson {
     let writer = Writer {
-        paths: &paths,
+        paths,
         source_map: &ledger.source_map,
         names: ledger
             .source_map
@@ -44,9 +48,12 @@ pub fn document(ledger: &Ledger, root: &Path, padding: bool) -> LedgerJson {
     };
     let warnings = writer.ties(ledger);
     let diffs = balance_diffs(ledger);
-    let mut entries = par_map(&ledger.directives, |spanned| {
+    let indexed: Vec<(usize, &Spanned<Directive>)> = ledger.directives.iter().enumerate().collect();
+    let mut entries = par_map(&indexed, |&(index, spanned)| {
         let place = writer.place(spanned.file_id, spanned.span.start);
-        writer.entry(&spanned.value, &place, &diffs)
+        let mut entry = writer.entry(&spanned.value, &place, &diffs);
+        entry.directive = Some(index);
+        entry
     });
     if padding {
         entries.extend(writer.paddings(ledger));
@@ -78,8 +85,8 @@ pub fn document(ledger: &Ledger, root: &Path, padding: bool) -> LedgerJson {
     LedgerJson {
         entries,
         errors,
-        options: options(ledger, &paths),
-        includes: includes(&ledger.source_map, &paths),
+        options: options(ledger, paths),
+        includes: includes(&ledger.source_map, paths),
         warnings,
     }
 }
@@ -223,8 +230,8 @@ impl Writer<'_> {
     /// Beancount books such a group in the order it read the files, the dump
     /// in the order of their names (`docs/ledger-json.md`, "Ties between
     /// files").
-    fn ties(&self, ledger: &Ledger) -> Vec<String> {
-        type Group<'n> = (Vec<&'n str>, bool);
+    fn ties(&self, ledger: &Ledger) -> Vec<Tie> {
+        type Group<'n> = (Vec<&'n str>, Vec<&'static str>, bool);
         let mut groups: std::collections::BTreeMap<(NaiveDate, i8, usize), Group<'_>> =
             std::collections::BTreeMap::new();
         for spanned in &ledger.directives {
@@ -241,18 +248,24 @@ impl Writer<'_> {
             if !group.0.contains(&name.as_str()) {
                 group.0.push(name);
             }
-            group.1 |= matches!(spanned.value, Directive::Transaction(_) | Directive::Pad(_));
+            if !group.1.contains(&spanned.value.type_name()) {
+                group.1.push(spanned.value.type_name());
+            }
+            group.2 |= matches!(spanned.value, Directive::Transaction(_) | Directive::Pad(_));
         }
         groups
             .into_iter()
-            .filter(|(_, (files, booked))| files.len() > 1 && *booked)
-            .map(|((date, _, line), (mut files, _))| {
+            .filter(|(_, (files, _, booked))| files.len() > 1 && *booked)
+            .map(|((date, _, line), (files, mut types, _))| {
+                let mut files: Vec<String> = files.into_iter().map(str::to_string).collect();
                 files.sort_unstable();
-                format!(
-                    "warning: {date} line {line}: entries in {} have one sort key; the dump \
-                     books them in this file order, Beancount in the order it read the files",
-                    files.join(", ")
-                )
+                types.sort_unstable();
+                Tie {
+                    date,
+                    types,
+                    line,
+                    files,
+                }
             })
             .collect()
     }
@@ -308,7 +321,8 @@ impl Writer<'_> {
     fn entry(&self, directive: &Directive, place: &Place, diffs: &Diffs) -> Entry {
         let body = match directive {
             Directive::Transaction(t) => Body::Transaction(Transaction {
-                flag: t.flag.to_string(),
+                flag: t.flag,
+                padding: false,
                 payee: t.payee.as_deref().map(str::to_string),
                 narration: t.narration.to_string(),
                 tags: sorted(t.tags.iter().map(rustledger_core::Tag::as_str)),
@@ -318,7 +332,7 @@ impl Writer<'_> {
             Directive::Open(o) => Body::Open {
                 account: o.account.to_string(),
                 currencies: o.currencies.iter().map(ToString::to_string).collect(),
-                booking: o.booking.as_deref().map(str::to_string),
+                booking: o.booking.as_deref().and_then(|b| b.parse().ok()),
             },
             Directive::Close(c) => Body::Close {
                 account: c.account.to_string(),
@@ -376,6 +390,7 @@ impl Writer<'_> {
             date: directive.date(),
             meta: Self::meta(place, directive.meta()),
             body,
+            directive: None,
         }
     }
 
@@ -401,7 +416,7 @@ impl Writer<'_> {
             units: partial(posting.units.as_ref()),
             cost: cost(posting.cost.as_deref()),
             price: price(posting),
-            flag: posting.flag.map(|f| f.to_string()),
+            flag: posting.flag,
             meta: Self::meta(&place, &posting.meta),
         }
     }
@@ -466,7 +481,8 @@ impl Writer<'_> {
                 date: p.date,
                 meta: Self::meta(&pad_place, &p.meta),
                 body: Body::Transaction(Transaction {
-                    flag: "P".to_string(),
+                    flag: 'P',
+                    padding: true,
                     payee: None,
                     narration,
                     tags: Vec::new(),
@@ -476,6 +492,7 @@ impl Writer<'_> {
                         leg(p.source_account.as_str(), &negated),
                     ],
                 }),
+                directive: None,
             });
         }
         out
@@ -663,7 +680,11 @@ fn options(ledger: &Ledger, paths: &Paths) -> Options {
             .map(|d| paths.relative(d))
             .collect(),
         render_commas: options.render_commas,
-        booking_method: options.booking_method.to_uppercase(),
+        booking_method: options
+            .booking_method
+            .to_uppercase()
+            .parse()
+            .unwrap_or_default(),
         account_current_conversions: options
             .account_current_conversions
             .clone()
